@@ -15,6 +15,7 @@ CREATE TABLE users (
     updated_at timestamptz,
     updated_by uuid,
     CONSTRAINT pk_users PRIMARY KEY (id),
+    CONSTRAINT uk_users_id_role UNIQUE (id, role),
     CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES users (id),
     CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES users (id),
     CONSTRAINT ck_users_role CHECK (role IN ('PSYCHOPEDAGOGUE', 'TEACHER', 'STUDENT', 'GUARDIAN')),
