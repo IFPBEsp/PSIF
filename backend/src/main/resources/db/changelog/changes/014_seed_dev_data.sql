@@ -10,27 +10,27 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 WITH pwd AS (
     SELECT crypt('Senha@123', gen_salt('bf', 10)) AS hash
 )
-INSERT INTO users (id, name, email, password_hash, role, job_title, status, status_before_inactive, created_by)
-SELECT v.id::uuid, v.name, v.email, pwd.hash, v.role, v.job_title, v.status, v.status_before_inactive, v.created_by::uuid
+INSERT INTO users (id, name, email, password_hash, role, job_title, status, first_access_completed_at, created_by)
+SELECT v.id::uuid, v.name, v.email, pwd.hash, v.role, v.job_title, v.status, v.first_access_completed_at, v.created_by::uuid
 FROM pwd
 CROSS JOIN (VALUES
-    ('10000000-0000-0000-0000-000000000001', 'Ana Paula Ferreira', 'psicopedagoga@ifpb.edu.br', 'PSYCHOPEDAGOGUE', 'Psicopedagoga', 'ACTIVE', NULL, NULL),
-    ('10000000-0000-0000-0000-000000000002', 'Carla Mendes', 'assistente@ifpb.edu.br', 'PSYCHOPEDAGOGUE', 'Assistente estudantil', 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000003', 'Marcos Oliveira', 'prof.matematica@ifpb.edu.br', 'TEACHER', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000004', 'Helena Cavalcanti', 'prof.portugues@ifpb.edu.br', 'TEACHER', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000001', 'Ana Paula Ferreira', 'psicopedagoga@ifpb.edu.br', 'PSYCHOPEDAGOGUE', 'Psicopedagoga', 'ACTIVE', now() - interval '1 month', NULL),
+    ('10000000-0000-0000-0000-000000000002', 'Carla Mendes', 'assistente@ifpb.edu.br', 'PSYCHOPEDAGOGUE', 'Assistente estudantil', 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000003', 'Marcos Oliveira', 'prof.matematica@ifpb.edu.br', 'TEACHER', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000004', 'Helena Cavalcanti', 'prof.portugues@ifpb.edu.br', 'TEACHER', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000005', 'Rafael Lima', 'prof.novo@ifpb.edu.br', 'TEACHER', NULL, 'AWAITING_FIRST_ACCESS', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000006', 'João Pedro Silva', 'joao.silva@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000007', 'Beatriz Silva', 'beatriz.silva@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000008', 'Gabriel Santos', 'gabriel.santos@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000009', 'Fernanda Costa', 'fernanda.costa@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000010', 'Rodrigo Pereira', 'rodrigo.pereira@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000006', 'João Pedro Silva', 'joao.silva@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000007', 'Beatriz Silva', 'beatriz.silva@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000008', 'Gabriel Santos', 'gabriel.santos@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000009', 'Fernanda Costa', 'fernanda.costa@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000010', 'Rodrigo Pereira', 'rodrigo.pereira@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000011', 'Camila Rocha', 'camila.rocha@academico.ifpb.edu.br', 'STUDENT', NULL, 'AWAITING_FIRST_ACCESS', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000012', 'Pedro Henrique Lima', 'pedro.lima@academico.ifpb.edu.br', 'STUDENT', NULL, 'INACTIVE', 'ACTIVE', '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000013', 'Maria Silva', 'maria.silva@email.com', 'GUARDIAN', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000014', 'Paulo Santos', 'paulo.santos@email.com', 'GUARDIAN', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000015', 'Rosa Costa', 'rosa.costa@email.com', 'GUARDIAN', NULL, 'ACTIVE', NULL, '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000012', 'Pedro Henrique Lima', 'pedro.lima@academico.ifpb.edu.br', 'STUDENT', NULL, 'INACTIVE', now() - interval '3 months', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000013', 'Maria Silva', 'maria.silva@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000014', 'Paulo Santos', 'paulo.santos@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000015', 'Rosa Costa', 'rosa.costa@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000016', 'Sônia Pereira', 'sonia.pereira@email.com', 'GUARDIAN', NULL, 'AWAITING_FIRST_ACCESS', NULL, '10000000-0000-0000-0000-000000000001')
-) AS v(id, name, email, role, job_title, status, status_before_inactive, created_by);
+) AS v(id, name, email, role, job_title, status, first_access_completed_at, created_by);
 
 --changeset dario:017-seed-dev-courses-classes-difficulties context:dev
 INSERT INTO courses (id, code, name, series_count, status, created_by, updated_at, updated_by) VALUES

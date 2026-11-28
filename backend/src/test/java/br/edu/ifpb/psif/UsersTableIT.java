@@ -27,6 +27,26 @@ class UsersTableIT {
     private static final String INSERT_WITH_JOB_TITLE =
             "INSERT INTO users (name, email, password_hash, role, job_title) VALUES (?, ?, 'hash', ?, ?)";
 
+    private static final String INSERT_ACTIVE_WITH_DATE =
+            "INSERT INTO users (name, email, password_hash, role, status, first_access_completed_at) "
+                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'ACTIVE', now())";
+
+    private static final String INSERT_ACTIVE_WITHOUT_DATE =
+            "INSERT INTO users (name, email, password_hash, role, status) "
+                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'ACTIVE')";
+
+    private static final String INSERT_AWAITING_WITH_DATE =
+            "INSERT INTO users (name, email, password_hash, role, status, first_access_completed_at) "
+                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'AWAITING_FIRST_ACCESS', now())";
+
+    private static final String INSERT_INACTIVE_WITH_DATE =
+            "INSERT INTO users (name, email, password_hash, role, status, first_access_completed_at) "
+                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'INACTIVE', now())";
+
+    private static final String INSERT_INACTIVE_WITHOUT_DATE =
+            "INSERT INTO users (name, email, password_hash, role, status) "
+                    + "VALUES ('Joao Souza', 'joao@ifpb.edu.br', 'hash', 'TEACHER', 'INACTIVE')";
+
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
@@ -79,10 +99,32 @@ class UsersTableIT {
     }
 
     @Test
-    void shouldKeepStatusBeforeInactiveOnlyForInactiveUsers() {
-        assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO users (name, email, password_hash, role, status, status_before_inactive) "
-                        + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'ACTIVE', 'ACTIVE')"))
+    void shouldAcceptActiveUserWithFirstAccessDate() {
+        int rows = jdbcTemplate.update(INSERT_ACTIVE_WITH_DATE);
+
+        assertThat(rows).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRejectActiveUserWithoutFirstAccessDate() {
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_ACTIVE_WITHOUT_DATE))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectFirstAccessDateForUserAwaitingFirstAccess() {
+        assertThatThrownBy(() -> jdbcTemplate.update(INSERT_AWAITING_WITH_DATE))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldAcceptInactiveUserWithOrWithoutFirstAccessDate() {
+        jdbcTemplate.update(INSERT_INACTIVE_WITH_DATE);
+        jdbcTemplate.update(INSERT_INACTIVE_WITHOUT_DATE);
+
+        Integer total = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM users WHERE status = 'INACTIVE'", Integer.class);
+
+        assertThat(total).isEqualTo(2);
     }
 }

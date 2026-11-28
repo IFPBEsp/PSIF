@@ -9,7 +9,7 @@ CREATE TABLE users (
     role varchar(20) NOT NULL,
     job_title varchar(100),
     status varchar(30) NOT NULL DEFAULT 'AWAITING_FIRST_ACCESS',
-    status_before_inactive varchar(30),
+    first_access_completed_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid,
     updated_at timestamptz,
@@ -19,9 +19,10 @@ CREATE TABLE users (
     CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES users (id),
     CONSTRAINT ck_users_role CHECK (role IN ('PSYCHOPEDAGOGUE', 'TEACHER', 'STUDENT', 'GUARDIAN')),
     CONSTRAINT ck_users_status CHECK (status IN ('AWAITING_FIRST_ACCESS', 'ACTIVE', 'INACTIVE')),
-    CONSTRAINT ck_users_status_before_inactive CHECK (
-        status_before_inactive IS NULL
-        OR (status = 'INACTIVE' AND status_before_inactive IN ('AWAITING_FIRST_ACCESS', 'ACTIVE'))
+    CONSTRAINT ck_users_first_access_completed CHECK (
+        (status = 'ACTIVE' AND first_access_completed_at IS NOT NULL)
+        OR (status = 'AWAITING_FIRST_ACCESS' AND first_access_completed_at IS NULL)
+        OR status = 'INACTIVE'
     ),
     CONSTRAINT ck_users_job_title CHECK ((role = 'PSYCHOPEDAGOGUE') = (job_title IS NOT NULL))
 );
