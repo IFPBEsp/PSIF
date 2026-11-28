@@ -1,7 +1,7 @@
 --liquibase formatted sql
 
 -- Dados de desenvolvimento. Rodam so no contexto dev. Senha de todos os usuarios: Senha@123
--- Datas relativas ao dia em que a migration roda. Ids: 1=usuarios, 2=cursos, 3=turmas, 4=professores, 5=alunos, 6=responsaveis, 7=dificuldades
+-- Hash no formato do DelegatingPasswordEncoder ({bcrypt}). Datas relativas ao dia em que a migration roda. Ids: 1=usuarios, 2=cursos, 3=turmas, 4=professores, 5=alunos, 6=responsaveis, 7=dificuldades
 
 --changeset dario:015-enable-pgcrypto-for-dev-seed context:dev
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -11,7 +11,7 @@ WITH pwd AS (
     SELECT crypt('Senha@123', gen_salt('bf', 10)) AS hash
 )
 INSERT INTO users (id, name, email, password_hash, role, job_title, status, first_access_completed_at, created_by)
-SELECT v.id::uuid, v.name, v.email, pwd.hash, v.role, v.job_title, v.status, v.first_access_completed_at, v.created_by::uuid
+SELECT v.id::uuid, v.name, v.email, '{bcrypt}' || pwd.hash, v.role, v.job_title, v.status, v.first_access_completed_at, v.created_by::uuid
 FROM pwd
 CROSS JOIN (VALUES
     ('10000000-0000-0000-0000-000000000001', 'Ana Paula Ferreira', 'psicopedagoga@ifpb.edu.br', 'PSYCHOPEDAGOGUE', 'Psicopedagoga', 'ACTIVE', now() - interval '1 month', NULL),
@@ -62,7 +62,8 @@ INSERT INTO teacher_class_assignments (teacher_id, class_id, subject, linked_at,
     ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002', 'Matemática', now() - interval '2 months', NULL),
     ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 'Língua Portuguesa', now() - interval '2 months', NULL),
     ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', 'Língua Portuguesa', now() - interval '2 months', NULL),
-    ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004', 'Matemática', now() - interval '14 months', now() - interval '2 months');
+    ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004', 'Matemática', now() - interval '14 months', now() - interval '2 months'),
+    ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000002', 'Língua Portuguesa', now() - interval '14 months', now() - interval '1 month');
 
 INSERT INTO students (id, user_id, birth_date, phone, address, city, personal_email, status, created_by) VALUES
     ('50000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000006', (CURRENT_DATE - INTERVAL '16 years 3 months')::date, '(83) 98888-0001', 'Rua das Flores, 100', 'Esperança', 'joao.pessoal@email.com', 'ACTIVE', '10000000-0000-0000-0000-000000000001'),

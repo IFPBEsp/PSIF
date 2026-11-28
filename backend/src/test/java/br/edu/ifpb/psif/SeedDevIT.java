@@ -44,9 +44,9 @@ class SeedDevIT {
 
     @Test
     void shouldStoreKnownPasswordAsBcryptHashForEveryUser() {
-        assertThat(count("SELECT count(*) FROM users WHERE password_hash <> crypt('Senha@123', password_hash)"))
+        assertThat(count("SELECT count(*) FROM users WHERE password_hash <> ('{bcrypt}' || crypt('Senha@123', substring(password_hash from 9)))"))
                 .isZero();
-        assertThat(count("SELECT count(*) FROM users WHERE password_hash NOT LIKE '$2a$%'")).isZero();
+        assertThat(count("SELECT count(*) FROM users WHERE password_hash NOT LIKE '{bcrypt}$2a$%'")).isZero();
     }
 
     @Test
@@ -131,5 +131,19 @@ class SeedDevIT {
     @Test
     void shouldGiveEveryMinorAtLeastOneGuardian() {
         assertThat(count("SELECT count(*) FROM students s WHERE " + MINOR + " AND NOT " + HAS_GUARDIAN)).isZero();
+    }
+
+    @Test
+    void shouldHaveTeachersThatLostAClassWithActiveStudents() {
+        assertThat(count("SELECT count(*) FROM teacher_class_assignments a "
+                + "WHERE a.unlinked_at IS NOT NULL AND NOT EXISTS ("
+                + "SELECT 1 FROM teacher_class_assignments b WHERE b.teacher_id = a.teacher_id "
+                + "AND b.class_id = a.class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM teacher_class_assignments a "
+                + "JOIN student_class_history h ON h.class_id = a.class_id AND h.ended_at IS NULL "
+                + "JOIN students s ON s.id = h.student_id AND s.status = 'ACTIVE' "
+                + "WHERE a.unlinked_at IS NOT NULL AND NOT EXISTS ("
+                + "SELECT 1 FROM teacher_class_assignments b WHERE b.teacher_id = a.teacher_id "
+                + "AND b.class_id = a.class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
     }
 }
