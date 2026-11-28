@@ -1,0 +1,29 @@
+--liquibase formatted sql
+
+--changeset dario:003-create-users-table
+CREATE TABLE users (
+    id uuid NOT NULL DEFAULT gen_random_uuid(),
+    name varchar(150) NOT NULL,
+    email varchar(254) NOT NULL,
+    password_hash varchar(255) NOT NULL,
+    role varchar(20) NOT NULL,
+    job_title varchar(100),
+    status varchar(30) NOT NULL DEFAULT 'AWAITING_FIRST_ACCESS',
+    status_before_inactive varchar(30),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid,
+    updated_at timestamptz,
+    updated_by uuid,
+    CONSTRAINT pk_users PRIMARY KEY (id),
+    CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES users (id),
+    CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES users (id),
+    CONSTRAINT ck_users_role CHECK (role IN ('PSYCHOPEDAGOGUE', 'TEACHER', 'STUDENT', 'GUARDIAN')),
+    CONSTRAINT ck_users_status CHECK (status IN ('AWAITING_FIRST_ACCESS', 'ACTIVE', 'INACTIVE')),
+    CONSTRAINT ck_users_status_before_inactive CHECK (
+        status_before_inactive IS NULL
+        OR (status = 'INACTIVE' AND status_before_inactive IN ('AWAITING_FIRST_ACCESS', 'ACTIVE'))
+    ),
+    CONSTRAINT ck_users_job_title CHECK ((role = 'PSYCHOPEDAGOGUE') = (job_title IS NOT NULL))
+);
+CREATE UNIQUE INDEX uk_users_email ON users (lower(email));
+--rollback DROP TABLE users;
