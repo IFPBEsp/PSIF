@@ -26,6 +26,20 @@ final class DatabaseTestSupport {
     }
 
     /**
+     * Insere um usuario da equipe psicopedagogica.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param email e-mail unico do usuario
+     * @return o identificador do usuario criado
+     */
+    static UUID insertPsychopedagogue(JdbcTemplate jdbcTemplate, String email) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO users (name, email, password_hash, role, job_title) "
+                        + "VALUES ('Psicopedagoga Teste', ?, 'hash', 'PSYCHOPEDAGOGUE', 'Psicopedagoga') RETURNING id",
+                UUID.class, email);
+    }
+
+    /**
      * Insere um curso ativo.
      *
      * @param jdbcTemplate acesso ao banco
@@ -38,5 +52,73 @@ final class DatabaseTestSupport {
         return jdbcTemplate.queryForObject(
                 "INSERT INTO courses (code, name, series_count) VALUES (?, ?, ?) RETURNING id",
                 UUID.class, code, name, seriesCount);
+    }
+
+    /**
+     * Insere uma turma ativa de um curso.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param courseId curso da turma
+     * @param grade serie da turma
+     * @param schoolYear ano letivo da turma
+     * @return o identificador da turma criada
+     */
+    static UUID insertClass(JdbcTemplate jdbcTemplate, UUID courseId, int grade, int schoolYear) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO school_classes (course_id, grade, school_year) VALUES (?, ?, ?) RETURNING id",
+                UUID.class, courseId, grade, schoolYear);
+    }
+
+    /**
+     * Insere um aluno ativo com o respectivo usuario.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param email e-mail unico do usuario do aluno
+     * @return o identificador do aluno criado
+     */
+    static UUID insertStudent(JdbcTemplate jdbcTemplate, String email) {
+        UUID userId = insertUser(jdbcTemplate, "STUDENT", email);
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO students (user_id, birth_date, city) VALUES (?, DATE '2010-05-20', 'Esperanca') RETURNING id",
+                UUID.class, userId);
+    }
+
+    /**
+     * Insere um professor ativo com o respectivo usuario.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param email e-mail unico do usuario do professor
+     * @return o identificador do professor criado
+     */
+    static UUID insertTeacher(JdbcTemplate jdbcTemplate, String email) {
+        UUID userId = insertUser(jdbcTemplate, "TEACHER", email);
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO teachers (user_id) VALUES (?) RETURNING id", UUID.class, userId);
+    }
+
+    /**
+     * Insere um responsavel que e so um contato, sem conta.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param name nome do responsavel
+     * @return o identificador do responsavel criado
+     */
+    static UUID insertGuardian(JdbcTemplate jdbcTemplate, String name) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO guardians (name, relationship, phone) VALUES (?, 'MOTHER', '(83) 99999-0000') RETURNING id",
+                UUID.class, name);
+    }
+
+    /**
+     * Insere uma dificuldade ativa.
+     *
+     * @param jdbcTemplate acesso ao banco
+     * @param name nome unico da dificuldade
+     * @return o identificador da dificuldade criada
+     */
+    static UUID insertDifficulty(JdbcTemplate jdbcTemplate, String name) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO difficulties (name, type, description) VALUES (?, 'DISORDER', 'Descricao') RETURNING id",
+                UUID.class, name);
     }
 }
