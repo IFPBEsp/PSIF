@@ -25,7 +25,7 @@ CROSS JOIN (VALUES
     ('10000000-0000-0000-0000-000000000009', 'Fernanda Costa', 'fernanda.costa@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000010', 'Rodrigo Pereira', 'rodrigo.pereira@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000011', 'Camila Rocha', 'camila.rocha@academico.ifpb.edu.br', 'STUDENT', NULL, 'AWAITING_FIRST_ACCESS', NULL, '10000000-0000-0000-0000-000000000001'),
-    ('10000000-0000-0000-0000-000000000012', 'Pedro Henrique Lima', 'pedro.lima@academico.ifpb.edu.br', 'STUDENT', NULL, 'INACTIVE', now() - interval '3 months', '10000000-0000-0000-0000-000000000001'),
+    ('10000000-0000-0000-0000-000000000012', 'Pedro Henrique Lima', 'pedro.lima@academico.ifpb.edu.br', 'STUDENT', NULL, 'ACTIVE', now() - interval '3 months', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000013', 'Maria Silva', 'maria.silva@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000014', 'Paulo Santos', 'paulo.santos@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),
     ('10000000-0000-0000-0000-000000000015', 'Rosa Costa', 'rosa.costa@email.com', 'GUARDIAN', NULL, 'ACTIVE', now() - interval '1 month', '10000000-0000-0000-0000-000000000001'),

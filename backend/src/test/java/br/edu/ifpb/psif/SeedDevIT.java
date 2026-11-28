@@ -146,4 +146,11 @@ class SeedDevIT {
                 + "SELECT 1 FROM teacher_class_assignments b WHERE b.teacher_id = a.teacher_id "
                 + "AND b.class_id = a.class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
     }
+
+    @Test
+    void shouldInactivateTeachersAndStudentsOnlyOnTheirOwnTable() {
+        assertThat(count("SELECT count(*) FROM users WHERE role IN ('TEACHER', 'STUDENT') AND status = 'INACTIVE'"))
+                .isZero();
+        assertThat(count("SELECT count(*) FROM students WHERE status = 'INACTIVE'")).isEqualTo(1);
+    }
 }
