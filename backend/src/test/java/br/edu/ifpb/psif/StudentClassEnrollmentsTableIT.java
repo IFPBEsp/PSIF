@@ -20,13 +20,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @ActiveProfiles("production")
-class StudentClassHistoryTableIT {
+class StudentClassEnrollmentsTableIT {
 
     private static final String INSERT_CURRENT =
-            "INSERT INTO student_class_history (student_id, class_id) VALUES (?, ?)";
+            "INSERT INTO student_class_enrollments (student_id, class_id) VALUES (?, ?)";
 
     private static final String INSERT_CLOSED =
-            "INSERT INTO student_class_history (student_id, class_id, ended_at) VALUES (?, ?, now())";
+            "INSERT INTO student_class_enrollments (student_id, class_id, ended_at) VALUES (?, ?, now())";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -42,9 +42,9 @@ class StudentClassHistoryTableIT {
         jdbcTemplate.update(INSERT_CURRENT, studentId, currentClassId);
 
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM student_class_history WHERE student_id = ?", Integer.class, studentId);
+                "SELECT count(*) FROM student_class_enrollments WHERE student_id = ?", Integer.class, studentId);
         Integer current = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM student_class_history WHERE student_id = ? AND ended_at IS NULL",
+                "SELECT count(*) FROM student_class_enrollments WHERE student_id = ? AND ended_at IS NULL",
                 Integer.class, studentId);
 
         assertThat(total).isEqualTo(2);
@@ -70,7 +70,7 @@ class StudentClassHistoryTableIT {
         UUID studentId = DatabaseTestSupport.insertStudent(jdbcTemplate, "aluno@academico.ifpb.edu.br");
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO student_class_history (student_id, class_id, started_at, ended_at) "
+                "INSERT INTO student_class_enrollments (student_id, class_id, started_at, ended_at) "
                         + "VALUES (?, ?, now(), now() - interval '1 day')",
                 studentId, classId))
                 .isInstanceOf(DataIntegrityViolationException.class);

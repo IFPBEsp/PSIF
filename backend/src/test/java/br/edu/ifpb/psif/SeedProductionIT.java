@@ -25,7 +25,7 @@ class SeedProductionIT {
     @ParameterizedTest
     @ValueSource(strings = {
             "users", "courses", "difficulties", "school_classes", "teachers", "students", "guardians",
-            "student_class_history", "student_guardians", "guardian_access_authorizations",
+            "student_class_enrollments", "student_guardians", "guardian_access_authorizations",
             "teacher_class_assignments", "student_difficulties"
     })
     void shouldLeaveTableEmptyOutsideDevelopment(String table) {
