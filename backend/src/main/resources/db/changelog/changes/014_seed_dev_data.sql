@@ -1,8 +1,5 @@
 --liquibase formatted sql
 
--- Dados de desenvolvimento. Rodam so no contexto dev. Senha de todos os usuarios: Senha@123
--- Hash no formato do DelegatingPasswordEncoder ({bcrypt}). Datas relativas ao dia em que a migration roda. Ids: 1=usuarios, 2=cursos, 3=turmas, 4=professores, 5=alunos, 6=responsaveis, 7=dificuldades
-
 --changeset dario:014-enable-pgcrypto-for-dev-seed context:dev
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 --rollback DROP EXTENSION IF EXISTS pgcrypto;
