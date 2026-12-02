@@ -12,9 +12,9 @@ CREATE TABLE teacher_class_assignments (
     CONSTRAINT fk_teacher_class_assignments_teacher_id FOREIGN KEY (teacher_id) REFERENCES teachers (id),
     CONSTRAINT fk_teacher_class_assignments_school_class_id FOREIGN KEY (school_class_id) REFERENCES school_classes (id),
     CONSTRAINT ck_teacher_class_assignments_subject CHECK (btrim(subject) <> ''),
-    CONSTRAINT ck_teacher_class_assignments_period CHECK (unlinked_at IS NULL OR unlinked_at >= linked_at)
+    CONSTRAINT ck_teacher_class_assignments_unlinked_at CHECK (unlinked_at IS NULL OR unlinked_at >= linked_at)
 );
-CREATE UNIQUE INDEX uk_teacher_class_assignments_current
+CREATE UNIQUE INDEX uk_teacher_class_assignments_subject_open
     ON teacher_class_assignments (teacher_id, school_class_id, lower(immutable_unaccent(btrim(subject))))
     WHERE unlinked_at IS NULL;
 CREATE INDEX idx_teacher_class_assignments_teacher_id ON teacher_class_assignments (teacher_id);

@@ -12,9 +12,9 @@ CREATE TABLE guardian_access_authorizations (
     CONSTRAINT fk_guardian_access_authorizations_student_id FOREIGN KEY (student_id) REFERENCES students (id),
     CONSTRAINT fk_guardian_access_authorizations_authorized_by FOREIGN KEY (authorized_by) REFERENCES users (id),
     CONSTRAINT fk_guardian_access_authorizations_revoked_by FOREIGN KEY (revoked_by) REFERENCES users (id),
-    CONSTRAINT ck_guardian_access_authorizations_revocation CHECK ((revoked_at IS NULL) = (revoked_by IS NULL)),
-    CONSTRAINT ck_guardian_access_authorizations_period CHECK (revoked_at IS NULL OR revoked_at >= authorized_at)
+    CONSTRAINT ck_guardian_access_authorizations_revoked_at_revoked_by CHECK ((revoked_at IS NULL) = (revoked_by IS NULL)),
+    CONSTRAINT ck_guardian_access_authorizations_revoked_at_authorized_at CHECK (revoked_at IS NULL OR revoked_at >= authorized_at)
 );
-CREATE UNIQUE INDEX uk_guardian_access_authorizations_current ON guardian_access_authorizations (student_id) WHERE revoked_at IS NULL;
+CREATE UNIQUE INDEX uk_guardian_access_authorizations_student_id_open ON guardian_access_authorizations (student_id) WHERE revoked_at IS NULL;
 CREATE INDEX idx_guardian_access_authorizations_student_id ON guardian_access_authorizations (student_id);
 --rollback DROP TABLE guardian_access_authorizations;
