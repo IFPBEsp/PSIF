@@ -14,7 +14,7 @@ CREATE TABLE teacher_class_assignments (
     CONSTRAINT ck_teacher_class_assignments_subject CHECK (btrim(subject) <> ''),
     CONSTRAINT ck_teacher_class_assignments_unlinked_at CHECK (unlinked_at IS NULL OR unlinked_at >= linked_at)
 );
-CREATE UNIQUE INDEX uk_teacher_class_assignments_subject_open
+CREATE UNIQUE INDEX uk_teacher_class_assignments_teacher_id_class_id_subject_open
     ON teacher_class_assignments (teacher_id, school_class_id, lower(immutable_unaccent(btrim(subject))))
     WHERE unlinked_at IS NULL;
 CREATE INDEX idx_teacher_class_assignments_teacher_id ON teacher_class_assignments (teacher_id);
