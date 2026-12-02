@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:013-create-teacher-class-assignments-table
+--changeset dario:012-create-teacher-class-assignments-table
 CREATE TABLE teacher_class_assignments (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     teacher_id uuid NOT NULL,

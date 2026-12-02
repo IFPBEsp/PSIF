@@ -4,7 +4,7 @@
 CREATE EXTENSION IF NOT EXISTS unaccent;
 --rollback DROP EXTENSION IF EXISTS unaccent;
 
---changeset dario:002-create-immutable-unaccent-function splitStatements:false
+--changeset dario:001-create-immutable-unaccent-function splitStatements:false
 CREATE OR REPLACE FUNCTION immutable_unaccent(text)
   RETURNS text
   LANGUAGE sql

@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:006-create-school-classes-table
+--changeset dario:005-create-school-classes-table
 CREATE TABLE school_classes (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     course_id uuid NOT NULL,

@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:014-create-student-difficulties-table
+--changeset dario:013-create-student-difficulties-table
 CREATE TABLE student_difficulties (
     student_id uuid NOT NULL,
     difficulty_id uuid NOT NULL,

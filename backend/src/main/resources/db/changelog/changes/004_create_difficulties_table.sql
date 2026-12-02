@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:005-create-difficulties-table
+--changeset dario:004-create-difficulties-table
 CREATE TABLE difficulties (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     name varchar(150) NOT NULL,

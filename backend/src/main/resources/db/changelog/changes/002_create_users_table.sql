@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:003-create-users-table
+--changeset dario:002-create-users-table
 CREATE TABLE users (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     name varchar(150) NOT NULL,

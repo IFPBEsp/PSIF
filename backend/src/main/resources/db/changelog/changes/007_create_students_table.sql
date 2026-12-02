@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:008-create-students-table
+--changeset dario:007-create-students-table
 CREATE TABLE students (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     user_id uuid NOT NULL,

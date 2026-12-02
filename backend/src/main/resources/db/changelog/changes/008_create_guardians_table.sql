@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:009-create-guardians-table
+--changeset dario:008-create-guardians-table
 CREATE TABLE guardians (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     user_id uuid,

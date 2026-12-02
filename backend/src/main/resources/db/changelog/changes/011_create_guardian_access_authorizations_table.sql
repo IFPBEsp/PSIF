@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:012-create-guardian-access-authorizations-table
+--changeset dario:011-create-guardian-access-authorizations-table
 CREATE TABLE guardian_access_authorizations (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     student_id uuid NOT NULL,

@@ -1,6 +1,6 @@
 --liquibase formatted sql
 
---changeset dario:010-create-student-class-history-table
+--changeset dario:009-create-student-class-history-table
 CREATE TABLE student_class_history (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
     student_id uuid NOT NULL,

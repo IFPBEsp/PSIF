@@ -3,10 +3,10 @@
 -- Dados de desenvolvimento. Rodam so no contexto dev. Senha de todos os usuarios: Senha@123
 -- Hash no formato do DelegatingPasswordEncoder ({bcrypt}). Datas relativas ao dia em que a migration roda. Ids: 1=usuarios, 2=cursos, 3=turmas, 4=professores, 5=alunos, 6=responsaveis, 7=dificuldades
 
---changeset dario:015-enable-pgcrypto-for-dev-seed context:dev
+--changeset dario:014-enable-pgcrypto-for-dev-seed context:dev
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
---changeset dario:016-seed-dev-users context:dev
+--changeset dario:014-seed-dev-users context:dev
 WITH pwd AS (
     SELECT crypt('Senha@123', gen_salt('bf', 10)) AS hash
 )
@@ -32,7 +32,7 @@ CROSS JOIN (VALUES
     ('10000000-0000-0000-0000-000000000016', 'Sônia Pereira', 'sonia.pereira@email.com', 'GUARDIAN', NULL, 'AWAITING_FIRST_ACCESS', NULL, '10000000-0000-0000-0000-000000000001')
 ) AS v(id, name, email, role, job_title, status, first_access_completed_at, created_by);
 
---changeset dario:017-seed-dev-courses-classes-difficulties context:dev
+--changeset dario:014-seed-dev-courses-classes-difficulties context:dev
 INSERT INTO courses (id, code, name, series_count, status, created_by, updated_at, updated_by) VALUES
     ('20000000-0000-0000-0000-000000000001', 'TIN', 'Técnico em Informática', 4, 'ACTIVE', '10000000-0000-0000-0000-000000000001', now() - interval '5 days', '10000000-0000-0000-0000-000000000001'),
     ('20000000-0000-0000-0000-000000000002', 'TAD', 'Técnico em Administração', 3, 'ACTIVE', '10000000-0000-0000-0000-000000000001', NULL, NULL);
@@ -51,7 +51,7 @@ INSERT INTO difficulties (id, name, type, description, characteristics, more_inf
     ('70000000-0000-0000-0000-000000000004', 'Deficiência visual', 'DISABILITY', 'Redução parcial ou total da capacidade de enxergar, mesmo com o uso de óculos ou lentes.', 'Precisa de materiais ampliados ou em formato acessível e de boa iluminação.', NULL, 'ACTIVE', '10000000-0000-0000-0000-000000000001', NULL, NULL),
     ('70000000-0000-0000-0000-000000000005', 'Discalculia', 'LEARNING_DIFFICULTY', 'Dificuldade específica na compreensão de números e em operações matemáticas.', NULL, 'Inativada no catálogo e mantida nos alunos que já a têm.', 'INACTIVE', '10000000-0000-0000-0000-000000000001', NULL, NULL);
 
---changeset dario:018-seed-dev-teachers-students-classes context:dev
+--changeset dario:014-seed-dev-teachers-students-classes context:dev
 INSERT INTO teachers (id, user_id, phone, status, created_by) VALUES
     ('40000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', '(83) 99999-1111', 'ACTIVE', '10000000-0000-0000-0000-000000000001'),
     ('40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000004', '(83) 99999-2222', 'ACTIVE', '10000000-0000-0000-0000-000000000001'),
@@ -85,7 +85,7 @@ INSERT INTO student_class_history (student_id, class_id, started_at, ended_at) V
     ('50000000-0000-0000-0000-000000000006', '30000000-0000-0000-0000-000000000003', now() - interval '2 months', NULL),
     ('50000000-0000-0000-0000-000000000007', '30000000-0000-0000-0000-000000000004', now() - interval '14 months', NULL);
 
---changeset dario:019-seed-dev-guardians-and-links context:dev
+--changeset dario:014-seed-dev-guardians-and-links context:dev
 INSERT INTO guardians (id, user_id, name, relationship, phone) VALUES
     ('60000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000013', 'Maria Silva', 'MOTHER', '(83) 99111-0001'),
     ('60000000-0000-0000-0000-000000000002', NULL, 'José Silva', 'FATHER', '(83) 99111-0002'),
