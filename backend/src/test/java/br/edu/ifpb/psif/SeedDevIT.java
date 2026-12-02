@@ -117,7 +117,7 @@ class SeedDevIT {
     void shouldKeepEveryActiveStudentInAnActiveClass() {
         assertThat(count("SELECT count(*) FROM students s "
                 + "JOIN student_class_enrollments h ON h.student_id = s.id AND h.ended_at IS NULL "
-                + "JOIN school_classes k ON k.id = h.class_id "
+                + "JOIN school_classes k ON k.id = h.school_class_id "
                 + "WHERE s.status = 'ACTIVE' AND k.status <> 'ACTIVE'")).isZero();
     }
 
@@ -138,13 +138,13 @@ class SeedDevIT {
         assertThat(count("SELECT count(*) FROM teacher_class_assignments a "
                 + "WHERE a.unlinked_at IS NOT NULL AND NOT EXISTS ("
                 + "SELECT 1 FROM teacher_class_assignments b WHERE b.teacher_id = a.teacher_id "
-                + "AND b.class_id = a.class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
+                + "AND b.school_class_id = a.school_class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM teacher_class_assignments a "
-                + "JOIN student_class_enrollments h ON h.class_id = a.class_id AND h.ended_at IS NULL "
+                + "JOIN student_class_enrollments h ON h.school_class_id = a.school_class_id AND h.ended_at IS NULL "
                 + "JOIN students s ON s.id = h.student_id AND s.status = 'ACTIVE' "
                 + "WHERE a.unlinked_at IS NOT NULL AND NOT EXISTS ("
                 + "SELECT 1 FROM teacher_class_assignments b WHERE b.teacher_id = a.teacher_id "
-                + "AND b.class_id = a.class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
+                + "AND b.school_class_id = a.school_class_id AND b.unlinked_at IS NULL)")).isEqualTo(2);
     }
 
     @Test

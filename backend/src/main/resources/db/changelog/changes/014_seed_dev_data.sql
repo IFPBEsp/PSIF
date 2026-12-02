@@ -57,7 +57,7 @@ INSERT INTO teachers (id, user_id, phone, status, created_by) VALUES
     ('40000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000004', '(83) 99999-2222', 'ACTIVE', '10000000-0000-0000-0000-000000000001'),
     ('40000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000005', NULL, 'ACTIVE', '10000000-0000-0000-0000-000000000001');
 
-INSERT INTO teacher_class_assignments (teacher_id, class_id, subject, linked_at, unlinked_at) VALUES
+INSERT INTO teacher_class_assignments (teacher_id, school_class_id, subject, linked_at, unlinked_at) VALUES
     ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'Matemática', now() - interval '2 months', NULL),
     ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002', 'Matemática', now() - interval '2 months', NULL),
     ('40000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000001', 'Língua Portuguesa', now() - interval '2 months', NULL),
@@ -74,7 +74,7 @@ INSERT INTO students (id, user_id, birth_date, phone, address, city, personal_em
     ('50000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000011', (CURRENT_DATE - INTERVAL '21 years')::date, '(83) 98888-0006', NULL, 'Remígio', NULL, 'ACTIVE', '10000000-0000-0000-0000-000000000001'),
     ('50000000-0000-0000-0000-000000000007', '10000000-0000-0000-0000-000000000012', (CURRENT_DATE - INTERVAL '14 years 1 month')::date, NULL, NULL, 'Montadas', NULL, 'INACTIVE', '10000000-0000-0000-0000-000000000001');
 
-INSERT INTO student_class_enrollments (student_id, class_id, started_at, ended_at) VALUES
+INSERT INTO student_class_enrollments (student_id, school_class_id, started_at, ended_at) VALUES
     ('50000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000004', now() - interval '14 months', now() - interval '2 months'),
     ('50000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', now() - interval '2 months', NULL),
     ('50000000-0000-0000-0000-000000000002', '30000000-0000-0000-0000-000000000003', now() - interval '2 months', NULL),

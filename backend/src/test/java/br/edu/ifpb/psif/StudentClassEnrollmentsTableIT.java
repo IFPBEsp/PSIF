@@ -23,10 +23,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class StudentClassEnrollmentsTableIT {
 
     private static final String INSERT_CURRENT =
-            "INSERT INTO student_class_enrollments (student_id, class_id) VALUES (?, ?)";
+            "INSERT INTO student_class_enrollments (student_id, school_class_id) VALUES (?, ?)";
 
     private static final String INSERT_CLOSED =
-            "INSERT INTO student_class_enrollments (student_id, class_id, ended_at) VALUES (?, ?, now())";
+            "INSERT INTO student_class_enrollments (student_id, school_class_id, ended_at) VALUES (?, ?, now())";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -70,7 +70,7 @@ class StudentClassEnrollmentsTableIT {
         UUID studentId = DatabaseTestSupport.insertStudent(jdbcTemplate, "aluno@academico.ifpb.edu.br");
 
         assertThatThrownBy(() -> jdbcTemplate.update(
-                "INSERT INTO student_class_enrollments (student_id, class_id, started_at, ended_at) "
+                "INSERT INTO student_class_enrollments (student_id, school_class_id, started_at, ended_at) "
                         + "VALUES (?, ?, now(), now() - interval '1 day')",
                 studentId, classId))
                 .isInstanceOf(DataIntegrityViolationException.class);

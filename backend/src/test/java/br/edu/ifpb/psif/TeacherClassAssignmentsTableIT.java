@@ -23,10 +23,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TeacherClassAssignmentsTableIT {
 
     private static final String INSERT_ASSIGNMENT =
-            "INSERT INTO teacher_class_assignments (teacher_id, class_id, subject) VALUES (?, ?, ?)";
+            "INSERT INTO teacher_class_assignments (teacher_id, school_class_id, subject) VALUES (?, ?, ?)";
 
     private static final String INSERT_UNLINKED =
-            "INSERT INTO teacher_class_assignments (teacher_id, class_id, subject, unlinked_at) "
+            "INSERT INTO teacher_class_assignments (teacher_id, school_class_id, subject, unlinked_at) "
                     + "VALUES (?, ?, ?, now())";
 
     @Autowired
@@ -61,7 +61,7 @@ class TeacherClassAssignmentsTableIT {
         jdbcTemplate.update(INSERT_ASSIGNMENT, secondTeacherId, classId, "Matematica");
 
         Integer total = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM teacher_class_assignments WHERE class_id = ?", Integer.class, classId);
+                "SELECT count(*) FROM teacher_class_assignments WHERE school_class_id = ?", Integer.class, classId);
 
         assertThat(total).isEqualTo(2);
     }
