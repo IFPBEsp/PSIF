@@ -20,6 +20,7 @@ CREATE TABLE users (
     CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES users (id),
     CONSTRAINT ck_users_role CHECK (role IN ('PSYCHOPEDAGOGUE', 'TEACHER', 'STUDENT', 'GUARDIAN')),
     CONSTRAINT ck_users_status CHECK (status IN ('AWAITING_FIRST_ACCESS', 'ACTIVE', 'INACTIVE')),
+    CONSTRAINT ck_users_status_role CHECK (status <> 'INACTIVE' OR role IN ('PSYCHOPEDAGOGUE', 'GUARDIAN')),
     CONSTRAINT ck_users_first_access_completed CHECK (
         (status = 'ACTIVE' AND first_access_completed_at IS NOT NULL)
         OR (status = 'AWAITING_FIRST_ACCESS' AND first_access_completed_at IS NULL)

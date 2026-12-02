@@ -41,11 +41,11 @@ class UsersTableIT {
 
     private static final String INSERT_INACTIVE_WITH_DATE =
             "INSERT INTO users (name, email, password_hash, role, status, first_access_completed_at) "
-                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'INACTIVE', now())";
+                    + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'GUARDIAN', 'INACTIVE', now())";
 
     private static final String INSERT_INACTIVE_WITHOUT_DATE =
             "INSERT INTO users (name, email, password_hash, role, status) "
-                    + "VALUES ('Joao Souza', 'joao@ifpb.edu.br', 'hash', 'TEACHER', 'INACTIVE')";
+                    + "VALUES ('Joao Souza', 'joao@ifpb.edu.br', 'hash', 'GUARDIAN', 'INACTIVE')";
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -118,7 +118,7 @@ class UsersTableIT {
     }
 
     @Test
-    void shouldAcceptInactiveUserWithOrWithoutFirstAccessDate() {
+    void shouldAcceptInactiveGuardianWithOrWithoutFirstAccessDate() {
         jdbcTemplate.update(INSERT_INACTIVE_WITH_DATE);
         jdbcTemplate.update(INSERT_INACTIVE_WITHOUT_DATE);
 
@@ -126,5 +126,30 @@ class UsersTableIT {
                 "SELECT count(*) FROM users WHERE status = 'INACTIVE'", Integer.class);
 
         assertThat(total).isEqualTo(2);
+    }
+
+    @Test
+    void shouldRejectInactiveTeacherBecauseInactivationLivesInTeachersTable() {
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO users (name, email, password_hash, role, status) "
+                        + "VALUES ('Maria Souza', 'maria@ifpb.edu.br', 'hash', 'TEACHER', 'INACTIVE')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldRejectInactiveStudentBecauseInactivationLivesInStudentsTable() {
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO users (name, email, password_hash, role, status) "
+                        + "VALUES ('Joao Souza', 'joao@academico.ifpb.edu.br', 'hash', 'STUDENT', 'INACTIVE')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldAcceptInactivePsychopedagogue() {
+        int rows = jdbcTemplate.update(
+                "INSERT INTO users (name, email, password_hash, role, job_title, status) "
+                        + "VALUES ('Ana Lima', 'ana@ifpb.edu.br', 'hash', 'PSYCHOPEDAGOGUE', 'Assistente estudantil', 'INACTIVE')");
+
+        assertThat(rows).isEqualTo(1);
     }
 }
