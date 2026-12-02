@@ -1,5 +1,6 @@
 package br.edu.ifpb.psif;
 
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -80,5 +81,23 @@ class StudentGuardiansTableIT {
                         + "VALUES (?, ?, now(), now() - interval '1 day')",
                 studentId, guardianId))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void shouldListGuardiansInRegistrationOrderWhenLinkedInTheSameStatement() {
+        UUID studentId = DatabaseTestSupport.insertStudent(jdbcTemplate, "aluno@academico.ifpb.edu.br");
+        UUID first = DatabaseTestSupport.insertGuardian(jdbcTemplate, "Primeiro Responsavel");
+        UUID second = DatabaseTestSupport.insertGuardian(jdbcTemplate, "Segundo Responsavel");
+
+        jdbcTemplate.update(
+                "INSERT INTO student_guardians (student_id, guardian_id) VALUES (?, ?), (?, ?)",
+                studentId, first, studentId, second);
+
+        List<String> names = jdbcTemplate.queryForList(
+                "SELECT g.name FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id "
+                        + "WHERE sg.student_id = ? ORDER BY sg.registration_order",
+                String.class, studentId);
+
+        assertThat(names).containsExactly("Primeiro Responsavel", "Segundo Responsavel");
     }
 }

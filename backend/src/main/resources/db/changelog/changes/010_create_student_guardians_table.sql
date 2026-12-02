@@ -3,6 +3,7 @@
 --changeset dario:010-create-student-guardians-table
 CREATE TABLE student_guardians (
     id uuid NOT NULL DEFAULT gen_random_uuid(),
+    registration_order bigint GENERATED ALWAYS AS IDENTITY,
     student_id uuid NOT NULL,
     guardian_id uuid NOT NULL,
     linked_at timestamptz NOT NULL DEFAULT now(),
