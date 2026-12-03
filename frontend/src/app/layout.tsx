@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import "@/app/globals.css";
 import { IconSprite } from "@/shared/components/icon-sprite";
+import { AppProviders } from "@/shared/components/providers/app-providers";
 import { ThemeProvider } from "@/shared/components/theme-provider";
 
 const figtree = Figtree({
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
           enableSystem
           disableTransitionOnChange
         >
-          {children}
+          <AppProviders>{children}</AppProviders>
         </ThemeProvider>
       </body>
     </html>
