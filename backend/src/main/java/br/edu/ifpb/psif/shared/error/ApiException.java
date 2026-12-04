@@ -1,5 +1,7 @@
 package br.edu.ifpb.psif.shared.error;
 
+import java.net.URI;
+
 import org.springframework.http.HttpStatus;
 
 /**
@@ -9,6 +11,7 @@ public abstract class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final String title;
+    private final URI type;
 
     /**
      * Cria a exceção com status, título e detalhe.
@@ -18,9 +21,22 @@ public abstract class ApiException extends RuntimeException {
      * @param detail detalhe seguro para o usuário
      */
     protected ApiException(HttpStatus status, String title, String detail) {
+        this(status, title, detail, ProblemDetailFactory.TYPE);
+    }
+
+    /**
+     * Cria a exceção com status, título, detalhe e tipo semântico do problema.
+     *
+     * @param status status HTTP da resposta
+     * @param title título do problema
+     * @param detail detalhe seguro para o usuário
+     * @param type tipo semântico do problema
+     */
+    protected ApiException(HttpStatus status, String title, String detail, URI type) {
         super(detail);
         this.status = status;
         this.title = title;
+        this.type = type;
     }
 
     /**
@@ -35,6 +51,7 @@ public abstract class ApiException extends RuntimeException {
         super(detail, cause);
         this.status = status;
         this.title = title;
+        this.type = ProblemDetailFactory.TYPE;
     }
 
     /**
@@ -62,5 +79,14 @@ public abstract class ApiException extends RuntimeException {
      */
     public String getDetail() {
         return getMessage();
+    }
+
+    /**
+     * Retorna o tipo semântico do problema.
+     *
+     * @return URI do tipo do problema
+     */
+    public URI getType() {
+        return type;
     }
 }

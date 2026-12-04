@@ -61,6 +61,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getTitle(),
                 exception.getDetail(),
                 request.getRequestURI());
+        problem.setType(exception.getType());
 
         return ResponseEntity.status(exception.getStatus()).body(problem);
     }

@@ -39,8 +39,13 @@ class OpenApiDevIT {
                 .andExpect(jsonPath("$.info.title", is("PSIF API")))
                 .andExpect(jsonPath("$.info.description", is("API do Sistema de Atendimento Psicopedagógico do IFPB Campus Esperança")))
                 .andExpect(jsonPath("$.info.version", is("0.0.1-SNAPSHOT")))
-                .andExpect(content().string(not(containsString("password"))))
-                .andExpect(content().string(not(containsString("secret"))));
+                .andExpect(jsonPath("$.paths['/auth/login']").exists())
+                .andExpect(jsonPath("$.paths['/auth/refresh']").exists())
+                .andExpect(jsonPath("$.paths['/auth/logout']").exists())
+                .andExpect(jsonPath("$.paths['/auth/me']").exists())
+                .andExpect(content().string(not(containsString("passwordHash"))))
+                .andExpect(content().string(not(containsString("jwtSecret"))))
+                .andExpect(content().string(not(containsString("AUTH_JWT_SECRET"))));
     }
 
     @Test
