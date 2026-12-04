@@ -1,0 +1,117 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import { FormAlert } from "@/shared/components/form/form-alert";
+import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
+import { Button } from "@/shared/components/ui/button";
+
+type ConfirmDialogProps = Readonly<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  consequence: string;
+  confirmLabel: string;
+  pendingLabel?: string;
+  cancelLabel?: string;
+  tone?: "default" | "danger";
+  error?: string | null;
+  onConfirm: () => void | boolean | Promise<void | boolean>;
+}>;
+
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  consequence,
+  confirmLabel,
+  pendingLabel,
+  cancelLabel = "Cancelar",
+  tone = "default",
+  error,
+  onConfirm,
+}: ConfirmDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [pending, setPending] = useState(false);
+  const isDanger = tone === "danger";
+
+  async function handleConfirm() {
+    setPending(true);
+
+    try {
+      const confirmed = await onConfirm();
+
+      if (confirmed !== false) {
+        onOpenChange(false);
+      }
+    } catch {
+      return;
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const cancelButton = (
+    <Button
+      ref={cancelRef}
+      type="button"
+      variant={isDanger ? "default" : "outline"}
+      size="screen"
+      disabled={pending}
+      onClick={() => onOpenChange(false)}
+      className="md:w-full"
+    >
+      {cancelLabel}
+    </Button>
+  );
+
+  const confirmButton = (
+    <Button
+      type="button"
+      variant={isDanger ? "danger" : "default"}
+      size="screen"
+      disabled={pending}
+      onClick={handleConfirm}
+      className="md:w-full"
+    >
+      {pending ? (pendingLabel ?? `${confirmLabel}…`) : confirmLabel}
+    </Button>
+  );
+
+  return (
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) {
+          onOpenChange(next);
+        }
+      }}
+      title={title}
+      description={consequence}
+      role={isDanger ? "alertdialog" : "dialog"}
+      onOpenAutoFocus={
+        isDanger
+          ? (event) => {
+              event.preventDefault();
+              cancelRef.current?.focus();
+            }
+          : undefined
+      }
+      footer={
+        isDanger ? (
+          <>
+            {cancelButton}
+            {confirmButton}
+          </>
+        ) : (
+          <>
+            {confirmButton}
+            {cancelButton}
+          </>
+        )
+      }
+    >
+      <FormAlert message={error} />
+    </ResponsiveDialog>
+  );
+}
