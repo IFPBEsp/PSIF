@@ -330,6 +330,8 @@ Erros de campo vindos do backend devem virar `form.setError(...)` sempre que pos
 
 Botões de mutation ficam `disabled` e em estado de loading enquanto a requisição corre, o que reduz cliques duplicados. Operações críticas ainda precisam de idempotência no backend.
 
+Dentro de formulário com alterações pendentes, a navegação programática usa `requestNavigation` do `useUnsavedChangesGuard`, nunca `router.push` direto. O guarda intercepta clique em link e o botão Voltar, mas não intercepta `router.push`: chamado direto, ele sai da tela sem a confirmação de alterações não salvas (RG-29). Depois de salvar, a tela sai com `allowNavigation(href)`, que libera a saída sem confirmação e não deixa entrada extra no histórico.
+
 ## 11. Erros, feedback e estados de tela
 
 O tipo padrão de erro:
@@ -420,7 +422,7 @@ type PageResponse<T> = {
 };
 ```
 
-A URL carrega paginação (`?page=0&size=20`) e ordenação (`?sort=name,asc` ou `?sortBy=name&direction=asc`, acompanhando o padrão do backend). A busca textual passa por debounce antes de chegar ao servidor (`search input → debounce → URL → Server Request`), para não chamar o backend a cada caractere.
+A URL carrega a página (`?page=0`) e a ordenação (`?sort=name,asc` ou `?sortBy=name&direction=asc`, acompanhando o padrão do backend). O tamanho da página não vai na URL: fica fixo em `LIST_PAGE_SIZE`, porque a RG-19 define 20 itens por página. A busca textual passa por debounce antes de chegar ao servidor (`search input → debounce → URL → Server Request`), para não chamar o backend a cada caractere.
 
 Filtros têm valor inicial vindo da URL, estado visual, serialização previsível e botão de limpar onde couber. Mesmo os complexos continuam compartilháveis por link sempre que possível.
 
