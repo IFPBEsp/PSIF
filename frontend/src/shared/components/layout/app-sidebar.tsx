@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { navigationGroups } from "@/config/navigation.config";
+import type { AuthenticatedUser } from "@/features/auth/types/session";
 import { Icon } from "@/shared/components/icon";
 import { SidebarCollapseButton } from "@/shared/components/layout/sidebar-collapse-button";
 import { SidebarSearch } from "@/shared/components/layout/sidebar-search";
@@ -30,7 +31,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AppSidebar() {
+export function AppSidebar({ user, loginHref }: { user: AuthenticatedUser; loginHref: string }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -92,7 +93,7 @@ export function AppSidebar() {
         </nav>
       </SidebarContent>
       <SidebarFooter className="p-3">
-        <SidebarUserCard />
+        <SidebarUserCard user={user} loginHref={loginHref} />
       </SidebarFooter>
     </Sidebar>
   );

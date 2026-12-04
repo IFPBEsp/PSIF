@@ -1,5 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 
+import { isDevEnvironment } from "@/config/app.config";
+import { getCurrentPathname, getCurrentSession } from "@/features/auth/api/current-user";
+import { SessionStatePanel } from "@/features/auth/components/session-state-panel";
+import { SessionStateScreen } from "@/features/auth/components/session-state-screen";
+import { loginPath } from "@/features/auth/lib/session-state-content";
 import { AppBreadcrumbs } from "@/shared/components/layout/app-breadcrumbs";
 import { AppHeader } from "@/shared/components/layout/app-header";
 import { AppSidebar } from "@/shared/components/layout/app-sidebar";
@@ -9,7 +14,14 @@ type AdminLayoutProps = Readonly<{
   children: ReactNode;
 }>;
 
-export default function AdminLayout({ children }: AdminLayoutProps) {
+export default async function AdminLayout({ children }: AdminLayoutProps) {
+  const [session, pathname] = await Promise.all([getCurrentSession(), getCurrentPathname()]);
+  const loginHref = loginPath(pathname, isDevEnvironment());
+
+  if (session.status !== "authenticated") {
+    return <SessionStateScreen state={session.status} loginHref={loginHref} />;
+  }
+
   return (
     <SidebarProvider
       style={
@@ -25,11 +37,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       >
         Pular para o conteúdo
       </a>
-      <AppSidebar />
+      <AppSidebar user={session.user} loginHref={loginHref} />
       <SidebarInset id="conteudo" tabIndex={-1}>
         <AppHeader />
         <AppBreadcrumbs />
-        {children}
+        {session.user.status === "AWAITING_FIRST_ACCESS" ? (
+          <SessionStatePanel state="first-access-required" loginHref={loginHref} />
+        ) : (
+          children
+        )}
       </SidebarInset>
     </SidebarProvider>
   );
