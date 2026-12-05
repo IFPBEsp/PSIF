@@ -142,14 +142,14 @@ O ambiente de dev roda com `docker-compose.dev.yml` e as variáveis do `.env`:
 docker compose --env-file .env -f docker-compose.dev.yml up --build --watch
 ```
 
-O código não é montado no container. O [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/), configurado na seção `develop.watch` de cada serviço, cuida da atualização:
+Requer Docker Compose 2.25 ou mais recente. O código não é montado no container. O [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/), configurado na seção `develop.watch` de cada serviço, cuida da atualização:
 
 | Serviço | Alteração | Ação |
 | --- | --- | --- |
 | `frontend` | código em `frontend/` | `sync`: copia para o container e o Next.js recarrega |
 | `frontend` | `package.json` ou `pnpm-lock.yaml` | `rebuild`: reconstrói a imagem |
-| `backend` | `backend/src/` | `sync+restart`: copia e reinicia o container |
-| `backend` | `pom.xml` ou `.mvn/` | `rebuild`: reconstrói a imagem |
+| `backend` | `backend/src/`, exceto `src/test/` | `sync+restart`: copia e reinicia o container |
+| `backend` | `pom.xml`, `mvnw` ou `.mvn/` | `rebuild`: reconstrói a imagem |
 
 As dependências são instaladas só no build da imagem; o container não roda `pnpm install` ao subir. Sem bind mount, `node_modules`, `.next` e `target` existem só dentro do container e nenhuma pasta com dono root é criada no projeto. `up -d --build` sem `--watch` também sobe o ambiente, mas sem atualizar o código.
 

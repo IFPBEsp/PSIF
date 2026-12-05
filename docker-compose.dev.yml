@@ -58,8 +58,12 @@ services:
         - action: sync+restart
           path: ./backend/src
           target: /app/src
+          ignore:
+            - test/
         - action: rebuild
           path: ./backend/pom.xml
+        - action: rebuild
+          path: ./backend/mvnw
         - action: rebuild
           path: ./backend/.mvn
     healthcheck:
