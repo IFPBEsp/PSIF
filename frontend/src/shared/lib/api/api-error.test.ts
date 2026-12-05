@@ -60,4 +60,22 @@ describe("mapApiError", () => {
 
     expect(error.fields).toBeUndefined();
   });
+
+  it("maps a 404 for an out-of-scope student as not found", () => {
+    const error = mapApiError(
+      {
+        type: "about:blank",
+        title: "Recurso não encontrado",
+        status: 404,
+        detail: "Aluno não encontrado.",
+        instance: "/students/00000000-0000-0000-0000-000000000000",
+      },
+      404,
+    );
+
+    expect(error.status).toBe(404);
+    expect(error.title).toBe("Recurso não encontrado");
+    expect(error.detail).toBe("Aluno não encontrado.");
+    expect(error.type).toBe("about:blank");
+  });
 });

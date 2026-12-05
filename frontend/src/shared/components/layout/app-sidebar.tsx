@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 import { navigationGroups } from "@/config/navigation.config";
 import type { AuthenticatedUser } from "@/features/auth/types/session";
+import { can } from "@/features/auth/lib/permissions";
 import { Icon } from "@/shared/components/icon";
 import { SidebarCollapseButton } from "@/shared/components/layout/sidebar-collapse-button";
 import { SidebarSearch } from "@/shared/components/layout/sidebar-search";
@@ -48,48 +49,58 @@ export function AppSidebar({ user, loginHref }: { user: AuthenticatedUser; login
       <SidebarSearch />
       <SidebarContent>
         <nav aria-label="Principal">
-          {navigationGroups.map((group, index) => (
-            <div key={group[0]?.href}>
-              {index > 0 ? (
-                <SidebarSeparator className="mx-6 w-auto! group-data-[collapsible=icon]:mx-3" />
-              ) : null}
-              <SidebarGroup className="px-3 py-2">
-                <SidebarGroupContent>
-                  <SidebarMenu className="gap-0.5">
-                    {group.map((item) => {
-                      const active = isActive(pathname, item.href);
+          {navigationGroups.map((group, index) => {
+            const filteredGroup = group.filter(
+              (item) => !item.permission || can(user, item.permission),
+            );
 
-                      return (
-                        <SidebarMenuItem key={item.href}>
-                          <SidebarMenuButton
-                            asChild
-                            isActive={active}
-                            tooltip={item.label}
-                            className="text-body text-ink-700 hover:text-ink-700 data-[active=true]:bg-sky-100 data-[active=true]:text-primary data-[active=true]:hover:bg-sky-100 data-[active=true]:hover:text-primary h-auto min-h-(--target-min) gap-2.5 rounded-lg px-3 font-medium group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:size-(--target-min)! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! data-[active=true]:font-semibold"
-                          >
-                            <Link
-                              href={item.href}
-                              onClick={() => setOpenMobile(false)}
-                              aria-current={active ? "page" : undefined}
+            if (filteredGroup.length === 0) {
+              return null;
+            }
+
+            return (
+              <div key={filteredGroup[0]?.href}>
+                {index > 0 ? (
+                  <SidebarSeparator className="mx-6 w-auto! group-data-[collapsible=icon]:mx-3" />
+                ) : null}
+                <SidebarGroup className="px-3 py-2">
+                  <SidebarGroupContent>
+                    <SidebarMenu className="gap-0.5">
+                      {filteredGroup.map((item) => {
+                        const active = isActive(pathname, item.href);
+
+                        return (
+                          <SidebarMenuItem key={item.href}>
+                            <SidebarMenuButton
+                              asChild
+                              isActive={active}
+                              tooltip={item.label}
+                              className="text-body text-ink-700 hover:text-ink-700 data-[active=true]:bg-sky-100 data-[active=true]:text-primary data-[active=true]:hover:bg-sky-100 data-[active=true]:hover:text-primary h-auto min-h-(--target-min) gap-2.5 rounded-lg px-3 font-medium group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:size-(--target-min)! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! data-[active=true]:font-semibold"
                             >
-                              <Icon
-                                name={active && item.activeIcon ? item.activeIcon : item.icon}
-                                size="lg"
-                                className="size-(--ic-lg)!"
-                              />
-                              <span className="group-data-[collapsible=icon]:sr-only">
-                                {item.label}
-                              </span>
-                            </Link>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </div>
-          ))}
+                              <Link
+                                href={item.href}
+                                onClick={() => setOpenMobile(false)}
+                                aria-current={active ? "page" : undefined}
+                              >
+                                <Icon
+                                  name={active && item.activeIcon ? item.activeIcon : item.icon}
+                                  size="lg"
+                                  className="size-(--ic-lg)!"
+                                />
+                                <span className="group-data-[collapsible=icon]:sr-only">
+                                  {item.label}
+                                </span>
+                              </Link>
+                            </SidebarMenuButton>
+                          </SidebarMenuItem>
+                        );
+                      })}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </div>
+            );
+          })}
         </nav>
       </SidebarContent>
       <SidebarFooter className="p-3">

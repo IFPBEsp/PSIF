@@ -22,6 +22,8 @@ import br.edu.ifpb.psif.auth.application.SessionAuthentication;
 import br.edu.ifpb.psif.auth.application.SessionService;
 import br.edu.ifpb.psif.auth.application.SessionTokens;
 import br.edu.ifpb.psif.auth.infrastructure.AuthProperties;
+import br.edu.ifpb.psif.users.domain.Permission;
+import br.edu.ifpb.psif.users.domain.RolePermissions;
 import br.edu.ifpb.psif.users.domain.User;
 
 /**
@@ -112,7 +114,17 @@ public class AuthController {
                 user.getRole().name(),
                 user.getJobTitle(),
                 user.getStatus().name(),
-                List.of());
+                permissions(user));
+    }
+
+    private List<String> permissions(User user) {
+        if (user.isAwaitingFirstAccess()) {
+            return List.of();
+        }
+
+        return RolePermissions.forRole(user.getRole()).stream()
+                .map(Permission::name)
+                .toList();
     }
 
     private SessionResponse response(SessionTokens tokens) {

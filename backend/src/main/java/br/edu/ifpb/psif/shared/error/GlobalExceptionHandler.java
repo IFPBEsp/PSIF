@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -64,6 +65,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setType(exception.getType());
 
         return ResponseEntity.status(exception.getStatus()).body(problem);
+    }
+
+    /**
+     * Trata a falta de permissão em operações protegidas por method security.
+     *
+     * @param exception exceção de autorização
+     * @param request requisição atual
+     * @return resposta com {@link ProblemDetail} de acesso negado
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(
+            AccessDeniedException exception, HttpServletRequest request) {
+
+        ProblemDetail problem = ProblemDetailFactory.create(
+                HttpStatus.FORBIDDEN,
+                AccessDeniedProblem.TITLE,
+                AccessDeniedProblem.DETAIL,
+                request.getRequestURI());
+        problem.setType(AccessDeniedProblem.TYPE);
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
     }
 
     /**

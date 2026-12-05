@@ -6,7 +6,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import tools.jackson.databind.JsonNode;
@@ -14,6 +18,8 @@ import tools.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -23,6 +29,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
 import br.edu.ifpb.psif.TestcontainersConfiguration;
+import br.edu.ifpb.psif.auth.application.SessionService;
+import br.edu.ifpb.psif.users.domain.Permission;
+import br.edu.ifpb.psif.users.domain.RolePermissions;
+import br.edu.ifpb.psif.users.domain.User;
+import br.edu.ifpb.psif.users.domain.UserRepository;
+import br.edu.ifpb.psif.users.domain.UserRole;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -60,6 +72,12 @@ class AuthControllerIT {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private SessionService sessionService;
+
+    @Autowired
+    private UserRepository userRepository;
+
     private final HttpClient client = HttpClient.newHttpClient();
 
     @BeforeEach
@@ -73,7 +91,7 @@ class AuthControllerIT {
     }
 
     @Test
-    void shouldLoginAndReturnIdentityWithEmptyPermissions() throws Exception {
+    void shouldLoginAndReturnIdentityWithProfilePermissions() throws Exception {
         insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
 
         JsonNode session = login("psicopedagoga@ifpb.edu.br", PASSWORD);
@@ -92,7 +110,28 @@ class AuthControllerIT {
         assertEquals("Psicopedagoga", identity.get("jobTitle").asText());
         assertEquals("ACTIVE", identity.get("status").asText());
         assertTrue(identity.get("permissions").isArray());
-        assertEquals(0, identity.get("permissions").size());
+        assertEquals(expectedPermissions(UserRole.PSYCHOPEDAGOGUE), permissionNames(identity));
+        assertEquals(identity.get("permissions").size(), new HashSet<>(permissionNames(identity)).size());
+
+        HttpResponse<String> repeated = get("/auth/me", session.get("accessToken").asText());
+        assertEquals(permissionNames(identity), permissionNames(objectMapper.readTree(repeated.body())));
+    }
+
+    @ParameterizedTest
+    @EnumSource(UserRole.class)
+    void shouldReturnPermissionsOfEachActiveProfile(UserRole role) throws Exception {
+        String email = role.name().toLowerCase() + "@ifpb.edu.br";
+        UUID userId = insertUser(email, role.name(), "ACTIVE", role == UserRole.PSYCHOPEDAGOGUE ? "Psicopedagoga" : null);
+        if (role == UserRole.GUARDIAN) {
+            giveGuardianAccess(userId);
+        }
+
+        HttpResponse<String> me = get("/auth/me", accessTokenFor(email));
+
+        assertEquals(200, me.statusCode());
+        List<String> permissions = permissionNames(objectMapper.readTree(me.body()));
+        assertEquals(expectedPermissions(role), permissions);
+        assertEquals(permissions.size(), new HashSet<>(permissions).size());
     }
 
     @Test
@@ -144,7 +183,10 @@ class AuthControllerIT {
         HttpResponse<String> me = get("/auth/me", session.get("accessToken").asText());
 
         assertEquals(200, me.statusCode());
-        assertEquals("AWAITING_FIRST_ACCESS", objectMapper.readTree(me.body()).get("status").asText());
+        JsonNode identity = objectMapper.readTree(me.body());
+        assertEquals("AWAITING_FIRST_ACCESS", identity.get("status").asText());
+        assertTrue(identity.get("permissions").isArray());
+        assertEquals(0, identity.get("permissions").size());
     }
 
     @Test
@@ -206,6 +248,41 @@ class AuthControllerIT {
 
         assertEquals(200, response.statusCode(), response.body());
         return objectMapper.readTree(response.body());
+    }
+
+    private void giveGuardianAccess(UUID guardianUserId) {
+        UUID studentUserId = insertUser("aluno-vinculado@ifpb.edu.br", "STUDENT", "ACTIVE", null);
+        UUID studentId = jdbcTemplate.queryForObject(
+                "INSERT INTO students (user_id, birth_date, city) "
+                        + "VALUES (?, (current_date - INTERVAL '10 years')::date, 'Esperança') RETURNING id",
+                UUID.class,
+                studentUserId);
+        UUID guardianId = jdbcTemplate.queryForObject(
+                "INSERT INTO guardians (user_id, name, relationship, phone) "
+                        + "VALUES (?, 'Responsavel', 'MOTHER', '(83) 99999-0000') RETURNING id",
+                UUID.class,
+                guardianUserId);
+        jdbcTemplate.update(
+                "INSERT INTO student_guardians (student_id, guardian_id) VALUES (?, ?)",
+                studentId,
+                guardianId);
+    }
+
+    private String accessTokenFor(String email) {
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
+        return sessionService.create(user).accessToken();
+    }
+
+    private List<String> permissionNames(JsonNode identity) {
+        List<String> names = new ArrayList<>();
+        identity.get("permissions").forEach(node -> names.add(node.asText()));
+        return names;
+    }
+
+    private List<String> expectedPermissions(UserRole role) {
+        return RolePermissions.forRole(role).stream()
+                .map(Permission::name)
+                .toList();
     }
 
     private UUID insertUser(String email, String role, String status, String jobTitle) {

@@ -2,6 +2,7 @@ package br.edu.ifpb.psif.auth.infrastructure;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.servlet.FilterChain;
@@ -25,6 +26,8 @@ import br.edu.ifpb.psif.auth.application.SessionAuthentication;
 import br.edu.ifpb.psif.auth.application.SessionService;
 import br.edu.ifpb.psif.auth.application.TokenClaims;
 import br.edu.ifpb.psif.shared.error.ProblemResponseWriter;
+import br.edu.ifpb.psif.users.domain.Permission;
+import br.edu.ifpb.psif.users.domain.RolePermissions;
 
 /**
  * Valida o token de acesso e a sessão persistida no servidor a cada requisição autenticada.
@@ -127,7 +130,17 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private List<SimpleGrantedAuthority> authorities(SessionAuthentication authentication) {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + authentication.user().getRole().name()));
+        List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + authentication.user().getRole().name()));
+
+        if (!authentication.user().isAwaitingFirstAccess()) {
+            RolePermissions.forRole(authentication.user().getRole()).stream()
+                    .map(Permission::name)
+                    .map(SimpleGrantedAuthority::new)
+                    .forEach(authorities::add);
+        }
+
+        return authorities;
     }
 
     private boolean isIdentityPath(HttpServletRequest request) {

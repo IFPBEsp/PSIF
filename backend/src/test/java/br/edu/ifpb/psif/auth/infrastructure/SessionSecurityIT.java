@@ -7,6 +7,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
@@ -33,7 +35,10 @@ import org.springframework.test.context.ActiveProfiles;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
 import br.edu.ifpb.psif.auth.application.SessionService;
 import br.edu.ifpb.psif.auth.application.SessionTokens;
+import br.edu.ifpb.psif.users.domain.Permission;
+import br.edu.ifpb.psif.users.domain.RolePermissions;
 import br.edu.ifpb.psif.users.domain.UserRepository;
+import br.edu.ifpb.psif.users.domain.UserRole;
 import br.edu.ifpb.testsupport.SecurityTestController;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,10 +86,14 @@ class SessionSecurityIT {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private SecurityTestController securityTestController;
+
     private final HttpClient client = HttpClient.newHttpClient();
 
     @BeforeEach
     void cleanDatabase() {
+        securityTestController.resetPermissionInvocations();
         jdbcTemplate.update("DELETE FROM user_sessions");
         jdbcTemplate.update("DELETE FROM guardian_access_authorizations");
         jdbcTemplate.update("DELETE FROM student_guardians");
@@ -129,6 +138,71 @@ class SessionSecurityIT {
 
         assertEquals(200, response.statusCode());
         assertEquals(userId.toString(), objectMapper.readTree(response.body()).get("userId").asText());
+    }
+
+    @Test
+    void shouldPublishRoleAndPermissionAuthorities() throws Exception {
+        UUID userId = insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE");
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        HttpResponse<String> response = get("/auth/test-authorities", tokens.accessToken());
+
+        assertEquals(200, response.statusCode());
+        List<String> authorities = authorities(response.body());
+        List<String> expected = new ArrayList<>();
+        expected.add("ROLE_PSYCHOPEDAGOGUE");
+        RolePermissions.forRole(UserRole.PSYCHOPEDAGOGUE).stream()
+                .map(Permission::name)
+                .forEach(expected::add);
+
+        assertEquals(expected.stream().sorted().toList(), authorities);
+    }
+
+    @Test
+    void shouldNotPublishPermissionsForPendingFirstAccess() throws Exception {
+        UUID userId = insertUser("novo@ifpb.edu.br", "TEACHER", "AWAITING_FIRST_ACCESS");
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        HttpResponse<String> response = get("/auth/test-authorities", tokens.accessToken());
+
+        assertEquals(200, response.statusCode());
+        assertEquals(List.of("ROLE_TEACHER"), authorities(response.body()));
+    }
+
+    @Test
+    void shouldAllowOperationWhenProfileHasPermission() throws Exception {
+        UUID userId = insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE");
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        HttpResponse<String> response = get("/test/permission", tokens.accessToken());
+
+        assertEquals(200, response.statusCode());
+        assertEquals(1, securityTestController.permissionInvocations());
+    }
+
+    @Test
+    void shouldDenyOperationWithoutPermissionAndWithoutSideEffect() throws Exception {
+        UUID userId = insertUser("professor@ifpb.edu.br", "TEACHER", "ACTIVE");
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        HttpResponse<String> response = get("/test/permission", tokens.accessToken());
+
+        assertEquals(403, response.statusCode());
+        assertTrue(contentType(response).startsWith(PROBLEM_JSON));
+        JsonNode problem = objectMapper.readTree(response.body());
+        assertEquals("urn:psif:auth:access-denied", problem.get("type").asText());
+        assertEquals("Acesso negado", problem.get("title").asText());
+        assertEquals("Você não tem acesso a esta tela.", problem.get("detail").asText());
+        assertEquals(0, securityTestController.permissionInvocations());
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedOperationBeforeCheckingPermission() throws Exception {
+        HttpResponse<String> response = get("/test/permission", null);
+
+        assertEquals(401, response.statusCode());
+        assertProblem(response.body(), "about:blank", "Não autenticado");
+        assertEquals(0, securityTestController.permissionInvocations());
     }
 
     @Test
@@ -245,6 +319,12 @@ class SessionSecurityIT {
 
     private String contentType(HttpResponse<String> response) {
         return response.headers().firstValue("Content-Type").orElse("");
+    }
+
+    private List<String> authorities(String body) throws IOException {
+        List<String> names = new ArrayList<>();
+        objectMapper.readTree(body).get("authorities").forEach(node -> names.add(node.asText()));
+        return names;
     }
 
     private void assertProblem(String body, String type, String title) throws IOException {
