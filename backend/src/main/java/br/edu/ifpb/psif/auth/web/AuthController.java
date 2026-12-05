@@ -9,12 +9,14 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.edu.ifpb.psif.auth.application.AuthenticationService;
@@ -92,6 +94,21 @@ public class AuthController {
         sessions.logout(authentication.session().getId());
 
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Encerra as demais sessões ativas do usuário, preservando a sessão atual.
+     *
+     * @param authentication sessão autenticada
+     */
+    @PostMapping("/sessions/revoke-others")
+    @Operation(summary = "Encerrar as outras sessões do usuário autenticado")
+    @SecurityRequirement(name = "bearerAuth")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void revokeOtherSessions(
+            @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication) {
+        sessions.revokeOtherSessions(
+                authentication.user().getId(), authentication.session().getId());
     }
 
     /**

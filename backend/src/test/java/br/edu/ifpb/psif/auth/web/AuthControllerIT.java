@@ -224,6 +224,42 @@ class AuthControllerIT {
     }
 
     @Test
+    void shouldRevokeOtherSessionsKeepingTheCurrentOne() throws Exception {
+        insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
+        JsonNode current = login("psicopedagoga@ifpb.edu.br", PASSWORD);
+        JsonNode other = login("psicopedagoga@ifpb.edu.br", PASSWORD);
+
+        HttpResponse<String> response = post(
+                "/auth/sessions/revoke-others", Map.of(), current.get("accessToken").asText());
+
+        assertEquals(204, response.statusCode());
+        assertEquals(200, get("/auth/me", current.get("accessToken").asText()).statusCode());
+
+        HttpResponse<String> revokedSession = get("/auth/me", other.get("accessToken").asText());
+        assertEquals(401, revokedSession.statusCode());
+        assertEquals("urn:psif:auth:session-ended", objectMapper.readTree(revokedSession.body()).get("type").asText());
+    }
+
+    @Test
+    void shouldAnswerNoContentWhenThereAreNoOtherSessions() throws Exception {
+        insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
+        JsonNode current = login("psicopedagoga@ifpb.edu.br", PASSWORD);
+        String accessToken = current.get("accessToken").asText();
+
+        assertEquals(204, post("/auth/sessions/revoke-others", Map.of(), accessToken).statusCode());
+        assertEquals(204, post("/auth/sessions/revoke-others", Map.of(), accessToken).statusCode());
+        assertEquals(200, get("/auth/me", accessToken).statusCode());
+    }
+
+    @Test
+    void shouldRejectRevokeOtherSessionsWithoutSession() throws Exception {
+        HttpResponse<String> response = post("/auth/sessions/revoke-others", Map.of());
+
+        assertEquals(401, response.statusCode());
+        assertEquals("Não autenticado", objectMapper.readTree(response.body()).get("title").asText());
+    }
+
+    @Test
     void shouldValidateLoginPayload() throws Exception {
         HttpResponse<String> response = post("/auth/login", Map.of("email", "invalido", "password", ""));
 

@@ -1,6 +1,7 @@
 package br.edu.ifpb.psif.users.domain;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -90,6 +91,20 @@ public class User {
      */
     public boolean isAwaitingFirstAccess() {
         return status == UserStatus.AWAITING_FIRST_ACCESS;
+    }
+
+    /**
+     * Substitui a senha e volta a conta para o primeiro acesso pendente.
+     * <p>
+     * A conclusão do primeiro acesso é limpa para que o dono da conta precise definir uma nova
+     * senha na próxima entrada.
+     *
+     * @param passwordHash hash forte da senha provisória
+     */
+    public void resetPassword(String passwordHash) {
+        this.passwordHash = Objects.requireNonNull(passwordHash, "O hash da senha é obrigatório.");
+        this.status = UserStatus.AWAITING_FIRST_ACCESS;
+        this.firstAccessCompletedAt = null;
     }
 
     public UUID getId() {

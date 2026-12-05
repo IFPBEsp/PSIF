@@ -43,6 +43,8 @@ class OpenApiDevIT {
                 .andExpect(jsonPath("$.paths['/auth/refresh']").exists())
                 .andExpect(jsonPath("$.paths['/auth/logout']").exists())
                 .andExpect(jsonPath("$.paths['/auth/me']").exists())
+                .andExpect(jsonPath("$.paths['/auth/sessions/revoke-others']").exists())
+                .andExpect(jsonPath("$.paths['/users/{id}/password-reset']").exists())
                 .andExpect(content().string(not(containsString("passwordHash"))))
                 .andExpect(content().string(not(containsString("jwtSecret"))))
                 .andExpect(content().string(not(containsString("AUTH_JWT_SECRET"))));

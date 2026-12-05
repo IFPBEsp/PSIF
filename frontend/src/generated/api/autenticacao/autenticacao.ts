@@ -14,6 +14,29 @@ import type {
 
 import { orvalMutator } from '../../../shared/lib/api/orval-mutator';
 
+export const getRevokeOtherSessionsUrl = () => {
+
+
+
+
+  return `/auth/sessions/revoke-others`
+}
+
+/**
+ * @summary Encerrar as outras sessões do usuário autenticado
+ */
+export const revokeOtherSessions = async ( options?: Parameters<typeof orvalMutator>[1]): Promise<void> => {
+
+  return orvalMutator<void>(getRevokeOtherSessionsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
 export const getRefreshUrl = () => {
 
 
