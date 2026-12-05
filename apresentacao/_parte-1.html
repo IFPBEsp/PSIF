@@ -3,17 +3,14 @@
   <h2 class="slide-title">Base de SDD e documentação</h2>
   <div class="grid grid-3">
     <article class="card">
-      <span class="issue">#2</span>
       <h3 class="card-title">OpenSpec</h3>
       <p class="card-text">Spec antes do código</p>
     </article>
     <article class="card">
-      <span class="issue">#2</span>
       <h3 class="card-title">Roteamento</h3>
       <p class="card-text"><code>AGENTS.md</code> diz o que ler</p>
     </article>
     <article class="card">
-      <span class="issue">#2</span>
       <h3 class="card-title">Skills dos agentes</h3>
       <p class="card-text"><code>.agents/skills</code></p>
     </article>
@@ -26,9 +23,111 @@
       <p class="card-text">Backend, frontend e Docker</p>
     </article>
     <article class="card">
-      <span class="issue">#21 · #23</span>
       <h3 class="card-title">PRDs</h3>
       <p class="card-text">26 telas em 5 fases</p>
     </article>
   </div>
+</section>
+<section class="slide compact" data-part="Parte 1 · Conceitos de SDD">
+  <p class="eyebrow">Parte 1</p>
+  <h2 class="slide-title">Conceitos de SDD</h2>
+  <div class="grid grid-5">
+    <article class="card">
+      <h3 class="card-title">SDD</h3>
+      <ul class="card-list">
+        <li>Primeiro a especificação, depois o código</li>
+        <li>Pessoa ou agente de IA segue o que está escrito</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">PRD</h3>
+      <ul class="card-list">
+        <li>Requisitos do produto</li>
+        <li>Fonte da verdade</li>
+        <li>Um índice e 26 telas</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">OpenSpec</h3>
+      <ul class="card-list">
+        <li>Ferramenta que põe o SDD em prática</li>
+        <li>Uma skill para cada etapa</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">Change</h3>
+      <ul class="card-list">
+        <li>Uma mudança no sistema</li>
+        <li>proposal, design, specs e tasks</li>
+        <li>Explorar, propor, implementar e arquivar</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">Spec</h3>
+      <ul class="card-list">
+        <li>O que o sistema precisa fazer</li>
+        <li>Requisitos com cenários</li>
+        <li>Da change: o que muda</li>
+        <li>Principal: o sistema hoje</li>
+      </ul>
+    </article>
+  </div>
+  <div class="flow" aria-label="Fluxo do PRD até o merge">
+    <div class="flow-step"><strong>PRD</strong></div>
+    <div class="flow-arrow"><svg class="ic" aria-hidden="true"><use href="#psif-avancar"/></svg></div>
+    <div class="flow-step"><strong>Change</strong></div>
+    <div class="flow-arrow"><svg class="ic" aria-hidden="true"><use href="#psif-avancar"/></svg></div>
+    <div class="flow-step"><strong>Código</strong></div>
+    <div class="flow-arrow"><svg class="ic" aria-hidden="true"><use href="#psif-avancar"/></svg></div>
+    <div class="flow-step"><strong>PR</strong></div>
+    <div class="flow-arrow"><svg class="ic" aria-hidden="true"><use href="#psif-avancar"/></svg></div>
+    <div class="flow-step is-action"><strong>Merge</strong></div>
+  </div>
+</section>
+<section class="slide compact" data-part="Parte 1 · A fundação">
+  <p class="eyebrow">Parte 1</p>
+  <h2 class="slide-title">A fundação</h2>
+  <p class="lead">Base técnica para os domínios de negócio: 14 issues em 4 trilhas</p>
+  <div class="grid grid-4">
+    <article class="card">
+      <h3 class="card-title">Projeto</h3>
+      <ul class="card-list">
+        <li>Contratos entre as frentes</li>
+        <li>Serviços, portas e variáveis</li>
+        <li>Vem primeiro</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">Backend</h3>
+      <ul class="card-list">
+        <li>Estrutura por domínio</li>
+        <li>Banco com migrations</li>
+        <li>Erros padronizados</li>
+        <li>OpenAPI</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">Frontend</h3>
+      <ul class="card-list">
+        <li>Base e layout</li>
+        <li>BFF no servidor</li>
+        <li>Client gerado da API</li>
+        <li>Só pnpm</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3 class="card-title">Deploy</h3>
+      <ul class="card-list">
+        <li>Docker dev e produção</li>
+        <li>Proxy com Caddy</li>
+        <li>Healthchecks</li>
+      </ul>
+    </article>
+  </div>
+  <ul class="priorities" aria-label="O que a fundação garante">
+    <li><b>✓</b>Um comando sobe tudo</li>
+    <li><b>✓</b>Client tipado da API</li>
+    <li><b>✓</b>Nenhum secret versionado</li>
+    <li><b>✓</b>Equipe em paralelo</li>
+  </ul>
 </section>
