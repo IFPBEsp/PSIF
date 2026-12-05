@@ -28,15 +28,23 @@ O sistema SHALL permitir a emissão de novo token de acesso mediante refresh tok
 - **THEN** o sistema recusa a renovação e responde com erro de sessão encerrada
 
 ### Requirement: Encerramento de sessão e revogação de outras sessões
-O sistema SHALL permitir encerrar a sessão atual no logout e disponibilizar operação de domínio para encerrar todas as demais sessões ativas de um usuário preservando a sessão corrente (`T04 RN-06`).
+O sistema SHALL permitir encerrar a sessão atual no logout e encerrar, por operação autenticada do próprio usuário, todas as demais sessões ativas, preservando a sessão corrente (`T04 RN-06`).
 
 #### Scenario: Logout encerra a sessão corrente
 - **WHEN** um usuário autenticado solicita o encerramento da sessão atual
 - **THEN** o sistema revoga a sessão correspondente no servidor e futuras requisições ou renovações com essa sessão são rejeitadas como "Sessão encerrada"
 
 #### Scenario: Encerramento das outras sessões preservando a atual
-- **WHEN** a operação de encerrar outras sessões é executada informando o usuário e a sessão atual
-- **THEN** todas as demais sessões ativas do usuário são revogadas como encerradas e apenas a sessão atual continua válida
+- **WHEN** um usuário autenticado solicita o encerramento das outras sessões pela operação autenticada
+- **THEN** o sistema revoga todas as demais sessões ativas do usuário como encerradas, mantém apenas a sessão corrente válida e responde sem conteúdo
+
+#### Scenario: Usuário sem outras sessões ativas
+- **WHEN** um usuário autenticado solicita o encerramento das outras sessões e não possui nenhuma outra sessão ativa
+- **THEN** o sistema responde sem conteúdo, sem erro, mantendo a sessão corrente válida
+
+#### Scenario: Operação sem sessão válida
+- **WHEN** uma requisição sem sessão válida solicita o encerramento das outras sessões
+- **THEN** o sistema responde como não autenticado e não revoga nenhuma sessão
 
 ### Requirement: Corte imediato de usuário inativo com diferenciação de estado
 O sistema SHALL validar em toda requisição autenticada e renovação se o usuário continua com acesso ativo (`RG-05`), encerrando a sessão e retornando resposta própria para o estado "Acesso desativado" (`T26`) quando houver perda de acesso.
