@@ -48,11 +48,19 @@ Preencha `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MINIO_ROOT_USER` 
 
 ## Desenvolvimento
 
-Suba o ambiente:
+Suba o ambiente com o watch ligado:
 
 ```bash
-docker compose --env-file .env -f docker-compose.dev.yml up -d --build
+docker compose --env-file .env -f docker-compose.dev.yml up --build --watch
 ```
+
+O comando fica em primeiro plano mostrando os logs; `Ctrl+C` para o ambiente. Com o watch:
+
+- alterações em `frontend/` são copiadas para o container e o Next.js recarrega;
+- alterações em `backend/src/` são copiadas e o backend reinicia;
+- mudanças em `package.json`, `pnpm-lock.yaml`, `pom.xml` ou `.mvn/` reconstroem a imagem do serviço.
+
+O código não é montado no container: as dependências ficam só na imagem e nada é criado com dono root no projeto. Para subir em segundo plano, sem recarregar ao editar, use `up -d --build`.
 
 A primeira subida do backend pode levar alguns minutos, porque o Maven baixa as dependências. Acompanhe o estado e os logs:
 
