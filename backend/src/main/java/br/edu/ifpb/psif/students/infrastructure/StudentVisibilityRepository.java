@@ -45,18 +45,8 @@ public class StudentVisibilityRepository {
             s.status = 'ACTIVE'
             AND EXISTS (
                 SELECT 1
-                FROM guardians g
-                JOIN student_guardians sg
-                    ON sg.guardian_id = g.id AND sg.unlinked_at IS NULL
-                WHERE g.user_id = ? AND sg.student_id = s.id
-            )
-            AND (
-                s.birth_date > (now() AT TIME ZONE 'America/Sao_Paulo')::date - INTERVAL '18 years'
-                OR EXISTS (
-                    SELECT 1
-                    FROM guardian_access_authorizations a
-                    WHERE a.student_id = s.id AND a.revoked_at IS NULL
-                )
+                FROM guardian_student_access access
+                WHERE access.guardian_user_id = ? AND access.student_id = s.id
             )
             """;
 
