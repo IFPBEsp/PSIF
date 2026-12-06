@@ -184,6 +184,101 @@ class StudentVisibilityIT {
     }
 
     @Test
+    void shouldMoveStudentVisibilityWhenStudentChangesClass() throws Exception {
+        Account previousTeacher = insertTeacher("anterior@ifpb.edu.br");
+        Account currentTeacher = insertTeacher("atual@ifpb.edu.br");
+        UUID previousClass = insertClass(insertCourse("TIN"), 1, 2026);
+        UUID currentClass = insertClass(insertCourse("TME"), 1, 2026);
+        assignTeacher(previousTeacher.profileId(), previousClass);
+        assignTeacher(currentTeacher.profileId(), currentClass);
+        Account student = insertStudentInClass(
+                "aluno@academico.ifpb.edu.br", "Aluno Teste", "ACTIVE", previousClass);
+
+        assertEquals(Set.of(student.profileId()), studentIds(
+                getJson("/test/students?page=0&size=10", accessToken(previousTeacher.userId()))));
+        assertEquals(0, getJson("/test/students?page=0&size=10", accessToken(currentTeacher.userId()))
+                .get("total").asLong());
+
+        jdbcTemplate.update(
+                "UPDATE student_class_enrollments SET ended_at = now() "
+                        + "WHERE student_id = ? AND school_class_id = ?",
+                student.profileId(),
+                previousClass);
+        jdbcTemplate.update(
+                "INSERT INTO student_class_enrollments (student_id, school_class_id) VALUES (?, ?)",
+                student.profileId(),
+                currentClass);
+
+        String previousToken = accessToken(previousTeacher.userId());
+        String currentToken = accessToken(currentTeacher.userId());
+
+        assertEquals(0, getJson("/test/students?page=0&size=10", previousToken).get("total").asLong());
+        assertEquals(404, get("/test/students/" + student.profileId(), previousToken).statusCode());
+        assertEquals(Set.of(student.profileId()),
+                studentIds(getJson("/test/students?page=0&size=10", currentToken)));
+        assertEquals(200, get("/test/students/" + student.profileId(), currentToken).statusCode());
+    }
+
+    @Test
+    void shouldStopListingStudentAfterGuardianIsUnlinked() {
+        Account guardian = insertGuardian("responsavel@email.com");
+        Account student = insertStudent("aluno@academico.ifpb.edu.br", "Aluno Teste", "ACTIVE", minorBirthDate());
+        linkGuardian(guardian.profileId(), student.profileId());
+
+        assertTrue(visibility.canView(guardian.userId(), StudentScope.GUARDIAN, student.profileId()));
+
+        jdbcTemplate.update(
+                "UPDATE student_guardians SET unlinked_at = now() WHERE guardian_id = ? AND student_id = ?",
+                guardian.profileId(),
+                student.profileId());
+
+        assertEquals(0, visibility.findPage(guardian.userId(), StudentScope.GUARDIAN, 0, 10).total());
+        assertFalse(visibility.canView(guardian.userId(), StudentScope.GUARDIAN, student.profileId()));
+    }
+
+    @Test
+    void shouldStopListingAdultStudentAfterAuthorizationIsRevoked() {
+        Account psychopedagogue = insertPsychopedagogue("psicopedagoga@ifpb.edu.br");
+        Account guardian = insertGuardian("responsavel@email.com");
+        Account student = insertStudent("aluno@academico.ifpb.edu.br", "Aluno Teste", "ACTIVE", adultBirthDate());
+        linkGuardian(guardian.profileId(), student.profileId());
+        authorizeGuardian(student.profileId(), psychopedagogue.userId());
+
+        assertTrue(visibility.canView(guardian.userId(), StudentScope.GUARDIAN, student.profileId()));
+
+        jdbcTemplate.update(
+                "UPDATE guardian_access_authorizations SET revoked_at = now(), revoked_by = ? "
+                        + "WHERE student_id = ?",
+                psychopedagogue.userId(),
+                student.profileId());
+
+        assertEquals(0, visibility.findPage(guardian.userId(), StudentScope.GUARDIAN, 0, 10).total());
+        assertFalse(visibility.canView(guardian.userId(), StudentScope.GUARDIAN, student.profileId()));
+    }
+
+    @Test
+    void shouldRequireAuthorizationWhenStudentTurnsEighteenToday() throws Exception {
+        Account guardian = insertGuardian("responsavel@email.com");
+        LocalDate today = LocalDate.now(SAO_PAULO);
+        Account turnsEighteenToday = insertStudent(
+                "aniversariante@academico.ifpb.edu.br", "Aluno Aniversariante", "ACTIVE", today.minusYears(18));
+        Account almostEighteen = insertStudent(
+                "quase-dezoito@academico.ifpb.edu.br",
+                "Aluno Quase Dezoito",
+                "ACTIVE",
+                today.minusYears(18).plusDays(1));
+        linkGuardian(guardian.profileId(), turnsEighteenToday.profileId());
+        linkGuardian(guardian.profileId(), almostEighteen.profileId());
+
+        JsonNode page = getJson("/test/students?page=0&size=10", accessToken(guardian.userId()));
+
+        assertEquals(1, page.get("total").asLong());
+        assertEquals(Set.of(almostEighteen.profileId()), studentIds(page));
+        assertEquals(404, get("/test/students/" + turnsEighteenToday.profileId(), accessToken(guardian.userId()))
+                .statusCode());
+    }
+
+    @Test
     void shouldListOnlyLinkedActiveStudentsWithinGuardianAccess() throws Exception {
         Account psychopedagogue = insertPsychopedagogue("psicopedagoga@ifpb.edu.br");
         Account guardian = insertGuardian("responsavel@email.com");
