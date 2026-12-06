@@ -244,6 +244,11 @@ class SessionSecurityIT {
 
         assertEquals(401, response.statusCode());
         assertProblem(response.body(), ACCOUNT_DISABLED, "Acesso desativado");
+
+        HttpResponse<String> repeated = get("/test/business", tokens.accessToken());
+
+        assertEquals(401, repeated.statusCode());
+        assertProblem(repeated.body(), ACCOUNT_DISABLED, "Acesso desativado");
     }
 
     @Test

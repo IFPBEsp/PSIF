@@ -19,15 +19,15 @@ import org.springframework.data.repository.query.Param;
 public interface UserSessionRepository extends JpaRepository<UserSession, UUID> {
 
     /**
-     * Busca a sessão ativa pelo hash do refresh token, serializando renovações concorrentes.
+     * Busca a sessão pelo hash do refresh token, inclusive já encerrada, serializando renovações
+     * concorrentes.
      *
      * @param refreshTokenHash hash SHA-256 do refresh token
-     * @return a sessão ativa, quando existir
+     * @return a sessão, quando existir
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select session from UserSession session "
-            + "where session.refreshTokenHash = :refreshTokenHash and session.revokedAt is null")
-    Optional<UserSession> findActiveByRefreshTokenHashForUpdate(@Param("refreshTokenHash") String refreshTokenHash);
+    @Query("select session from UserSession session where session.refreshTokenHash = :refreshTokenHash")
+    Optional<UserSession> findByRefreshTokenHashForUpdate(@Param("refreshTokenHash") String refreshTokenHash);
 
     /**
      * Lista as sessões ativas do usuário.

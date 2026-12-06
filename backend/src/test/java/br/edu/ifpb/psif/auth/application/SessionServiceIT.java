@@ -111,6 +111,10 @@ class SessionServiceIT {
                 .isInstanceOf(AuthFailureException.class)
                 .extracting(exception -> ((AuthFailureException) exception).getFailure())
                 .isEqualTo(AuthFailure.SESSION_ENDED);
+        assertThatThrownBy(() -> sessions.refresh(tokens.refreshToken()))
+                .isInstanceOf(AuthFailureException.class)
+                .extracting(exception -> ((AuthFailureException) exception).getFailure())
+                .isEqualTo(AuthFailure.SESSION_ENDED);
         assertThat(revocationReason(tokens.sessionId())).isEqualTo("LOGOUT");
     }
 
@@ -154,6 +158,15 @@ class SessionServiceIT {
                 .extracting(exception -> ((AuthFailureException) exception).getFailure())
                 .isEqualTo(AuthFailure.ACCOUNT_DISABLED);
         assertThat(revocationReason(tokens.sessionId())).isEqualTo("ACCOUNT_DISABLED");
+
+        assertThatThrownBy(() -> sessions.authenticate(accessTokens.decode(tokens.accessToken())))
+                .isInstanceOf(AuthFailureException.class)
+                .extracting(exception -> ((AuthFailureException) exception).getFailure())
+                .isEqualTo(AuthFailure.ACCOUNT_DISABLED);
+        assertThatThrownBy(() -> sessions.refresh(tokens.refreshToken()))
+                .isInstanceOf(AuthFailureException.class)
+                .extracting(exception -> ((AuthFailureException) exception).getFailure())
+                .isEqualTo(AuthFailure.ACCOUNT_DISABLED);
     }
 
     @Test

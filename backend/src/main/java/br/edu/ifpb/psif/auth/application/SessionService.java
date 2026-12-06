@@ -85,8 +85,12 @@ public class SessionService {
     @Transactional(noRollbackFor = AuthFailureException.class)
     public SessionTokens refresh(String refreshToken) {
         Instant now = Instant.now();
-        UserSession session = sessions.findActiveByRefreshTokenHashForUpdate(hash(refreshToken))
+        UserSession session = sessions.findByRefreshTokenHashForUpdate(hash(refreshToken))
                 .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED));
+
+        if (session.isRevoked()) {
+            throw new AuthFailureException(failureOf(session));
+        }
 
         if (session.isExpired(now, properties.inactivityTimeout())) {
             session.revoke(RevocationReason.INACTIVITY, now);
@@ -122,7 +126,7 @@ public class SessionService {
                 .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED));
 
         if (session.isRevoked()) {
-            throw new AuthFailureException(AuthFailure.SESSION_ENDED);
+            throw new AuthFailureException(failureOf(session));
         }
 
         if (session.isExpired(now, properties.inactivityTimeout())) {
@@ -175,6 +179,12 @@ public class SessionService {
     @Transactional
     public int revokeAllSessions(UUID userId, RevocationReason reason) {
         return sessions.revokeAll(userId, Instant.now(), reason);
+    }
+
+    private AuthFailure failureOf(UserSession session) {
+        return session.getRevocationReason() == RevocationReason.ACCOUNT_DISABLED
+                ? AuthFailure.ACCOUNT_DISABLED
+                : AuthFailure.SESSION_ENDED;
     }
 
     private void touchIfNeeded(UserSession session, Instant now) {
