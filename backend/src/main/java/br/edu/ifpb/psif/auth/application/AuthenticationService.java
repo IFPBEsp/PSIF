@@ -1,5 +1,7 @@
 package br.edu.ifpb.psif.auth.application;
 
+import java.util.UUID;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +22,7 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final AccountAccessRepository accountAccess;
     private final SessionService sessions;
+    private final String unknownUserPasswordHash;
 
     /**
      * Cria o serviço de autenticação.
@@ -38,13 +41,15 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.accountAccess = accountAccess;
         this.sessions = sessions;
+        this.unknownUserPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /**
      * Autentica a conta e cria uma sessão ativa.
      * <p>
      * E-mail inexistente, senha incorreta, conta inativa e perfil sem acesso elegível recebem a
-     * mesma resposta genérica.
+     * mesma resposta genérica. O bcrypt roda também para o e-mail inexistente, contra um hash
+     * descartável, para que o tempo de resposta não revele quais e-mails têm conta.
      *
      * @param email e-mail informado
      * @param password senha informada
@@ -52,9 +57,10 @@ public class AuthenticationService {
      * @throws UnauthorizedException quando as credenciais ou o acesso não são válidos
      */
     public SessionTokens login(String email, String password) {
-        User user = users.findByEmailIgnoreCase(email.trim()).orElseThrow(AuthenticationService::invalidCredentials);
+        User user = users.findByEmailIgnoreCase(email.trim()).orElse(null);
+        String passwordHash = user == null ? unknownUserPasswordHash : user.getPasswordHash();
 
-        if (!passwordMatches(password, user.getPasswordHash()) || !accountAccess.hasAccess(user)) {
+        if (!passwordMatches(password, passwordHash) || user == null || !accountAccess.hasAccess(user)) {
             throw invalidCredentials();
         }
 
