@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifpb.psif.auth.infrastructure.AuthProperties;
 import br.edu.ifpb.psif.shared.error.BusinessRuleException;
+import br.edu.ifpb.psif.users.domain.EmailDomainPolicy;
 import br.edu.ifpb.psif.users.domain.User;
 import br.edu.ifpb.psif.users.domain.UserRepository;
 import br.edu.ifpb.psif.users.domain.UserRole;
@@ -62,7 +63,8 @@ public class InitialAccountBootstrap implements ApplicationRunner {
      * Cria a primeira conta Psicopedagoga quando ainda não existe nenhuma.
      *
      * @param data dados de implantação da conta inicial
-     * @throws IllegalStateException quando os dados estão ausentes ou a senha não atende à regra
+     * @throws IllegalStateException quando os dados estão ausentes ou a senha ou o e-mail não
+     *     atendem à regra
      */
     @Transactional
     public void bootstrap(AuthProperties.Bootstrap data) {
@@ -79,9 +81,18 @@ public class InitialAccountBootstrap implements ApplicationRunner {
                     "AUTH_INITIAL_ADMIN_PASSWORD não atende à regra de senha.", exception);
         }
 
+        String email = EmailDomainPolicy.normalize(data.email());
+        try {
+            EmailDomainPolicy.validate(UserRole.PSYCHOPEDAGOGUE, email);
+        } catch (BusinessRuleException exception) {
+            throw new IllegalStateException(
+                    "AUTH_INITIAL_ADMIN_EMAIL não atende à regra de e-mail: " + exception.getMessage(),
+                    exception);
+        }
+
         User account = User.createAwaitingFirstAccess(
                 data.name().trim(),
-                data.email().trim(),
+                email,
                 passwordEncoder.encode(data.password()),
                 UserRole.PSYCHOPEDAGOGUE,
                 data.jobTitle().trim());
