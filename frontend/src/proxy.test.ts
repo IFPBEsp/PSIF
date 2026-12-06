@@ -56,7 +56,7 @@ describe("proxy", () => {
     expect(response.cookies.get("psif_refresh_token")).toBeUndefined();
   });
 
-  it("clears the cookies when the session ended", async () => {
+  it("keeps cookies when the refresh token is rejected", async () => {
     vi.mocked(refreshSession).mockRejectedValue({
       type: "urn:psif:auth:session-ended",
       status: 401,
@@ -66,8 +66,8 @@ describe("proxy", () => {
       request("/alunos", `psif_access_token=${token(-60)}; psif_refresh_token=r`),
     );
 
-    expect(response.cookies.get("psif_access_token")?.maxAge).toBe(0);
-    expect(response.cookies.get("psif_refresh_token")?.maxAge).toBe(0);
+    expect(response.cookies.get("psif_access_token")).toBeUndefined();
+    expect(response.cookies.get("psif_refresh_token")).toBeUndefined();
   });
 
   it("keeps the cookies when the backend is unavailable", async () => {

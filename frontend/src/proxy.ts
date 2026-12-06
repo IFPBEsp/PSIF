@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
-  clearedSessionCookies,
   readSessionTokens,
   sessionCookies,
   type SessionCookie,
@@ -40,15 +39,11 @@ export async function proxy(request: NextRequest) {
 
     if (state) {
       requestHeaders.set(SESSION_STATE_HEADER, state);
+    } else if (isUnauthorized(error)) {
+      requestHeaders.set(SESSION_STATE_HEADER, "session-ended");
     }
 
-    const cookies = clearedSessionCookies();
-    requestHeaders.set("cookie", mergeCookieHeader(request, cookies));
-
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
-    writeCookies(response, cookies);
-
-    return response;
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 }
 
