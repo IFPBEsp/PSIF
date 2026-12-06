@@ -149,6 +149,7 @@ public class AuthController {
                 tokens.accessToken(),
                 tokens.refreshToken(),
                 BEARER,
-                properties.accessTokenTtl().toSeconds());
+                properties.accessTokenTtl().toSeconds(),
+                properties.inactivityTimeout().toSeconds());
     }
 }

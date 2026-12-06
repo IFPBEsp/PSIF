@@ -2,7 +2,9 @@ import "server-only";
 
 export type SessionTokens = {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
+  expiresInSeconds?: number;
+  refreshExpiresInSeconds?: number;
 };
 
 export type SessionCookieOptions = {
@@ -21,6 +23,13 @@ export type SessionCookie = {
 
 export type CookieReader = {
   get(name: string): { value: string } | undefined;
+};
+
+export type BackendSession = {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresInSeconds?: number;
+  refreshExpiresInSeconds?: number;
 };
 
 const DEFAULT_ACCESS_COOKIE_NAME = "psif_access_token";
@@ -47,33 +56,52 @@ export function readSessionTokens(cookies: CookieReader): {
   };
 }
 
-export function toSessionTokens(response: {
-  accessToken?: string;
-  refreshToken?: string;
-}): SessionTokens {
-  if (!response.accessToken || !response.refreshToken) {
+export function toSessionTokens(response: BackendSession): SessionTokens {
+  if (!response.accessToken) {
     throw new Error("O backend não devolveu os tokens da sessão.");
   }
 
-  return {
-    accessToken: response.accessToken,
-    refreshToken: response.refreshToken,
-  };
+  const tokens: SessionTokens = { accessToken: response.accessToken };
+
+  if (response.refreshToken) {
+    tokens.refreshToken = response.refreshToken;
+  }
+
+  if (isPositiveSeconds(response.expiresInSeconds)) {
+    tokens.expiresInSeconds = response.expiresInSeconds;
+  }
+
+  if (isPositiveSeconds(response.refreshExpiresInSeconds)) {
+    tokens.refreshExpiresInSeconds = response.refreshExpiresInSeconds;
+  }
+
+  return tokens;
 }
 
 export function sessionCookies(tokens: SessionTokens): SessionCookie[] {
-  return [
+  const cookies: SessionCookie[] = [
     {
       name: accessCookieName(),
       value: tokens.accessToken,
-      options: { ...baseCookieOptions(), maxAge: ACCESS_TOKEN_MAX_AGE_SECONDS },
-    },
-    {
-      name: refreshCookieName(),
-      value: tokens.refreshToken,
-      options: { ...baseCookieOptions(), maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS },
+      options: {
+        ...baseCookieOptions(),
+        maxAge: tokens.expiresInSeconds ?? ACCESS_TOKEN_MAX_AGE_SECONDS,
+      },
     },
   ];
+
+  if (tokens.refreshToken) {
+    cookies.push({
+      name: refreshCookieName(),
+      value: tokens.refreshToken,
+      options: {
+        ...baseCookieOptions(),
+        maxAge: tokens.refreshExpiresInSeconds ?? REFRESH_TOKEN_MAX_AGE_SECONDS,
+      },
+    });
+  }
+
+  return cookies;
 }
 
 export function clearedSessionCookies(): SessionCookie[] {
@@ -90,4 +118,8 @@ function baseCookieOptions(): Omit<SessionCookieOptions, "maxAge"> {
     sameSite: "lax",
     path: "/",
   };
+}
+
+function isPositiveSeconds(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
 }

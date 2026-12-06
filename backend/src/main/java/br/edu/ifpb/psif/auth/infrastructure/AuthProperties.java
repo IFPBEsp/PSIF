@@ -12,6 +12,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param accessTokenTtl validade do token de acesso
  * @param inactivityTimeout janela máxima sem uso antes de encerrar a sessão
  * @param activityUpdateInterval intervalo mínimo entre gravações da última atividade
+ * @param refreshGracePeriod janela em que o refresh token anterior ainda é aceito depois da
+ *     rotação, para renovações concorrentes não derrubarem a sessão
  * @param bootstrap dados da primeira conta Psicopedagoga
  */
 @ConfigurationProperties(prefix = "psif.auth")
@@ -20,6 +22,7 @@ public record AuthProperties(
         Duration accessTokenTtl,
         Duration inactivityTimeout,
         Duration activityUpdateInterval,
+        Duration refreshGracePeriod,
         Bootstrap bootstrap) {
 
     /**

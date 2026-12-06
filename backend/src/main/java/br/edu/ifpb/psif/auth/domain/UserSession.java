@@ -30,6 +30,12 @@ public class UserSession {
     @Column(name = "refresh_token_hash", nullable = false, length = 64)
     private String refreshTokenHash;
 
+    @Column(name = "previous_refresh_token_hash", length = 64)
+    private String previousRefreshTokenHash;
+
+    @Column(name = "previous_refresh_token_valid_until")
+    private Instant previousRefreshTokenValidUntil;
+
     @Column(name = "last_activity_at", nullable = false)
     private Instant lastActivityAt;
 
@@ -96,14 +102,34 @@ public class UserSession {
     }
 
     /**
-     * Rotaciona o refresh token da sessão.
+     * Rotaciona o refresh token da sessão, mantendo o anterior aceito por uma janela curta.
+     * <p>
+     * A janela cobre renovações concorrentes que saíram com o token antigo antes da primeira
+     * rotação terminar.
      *
      * @param refreshTokenHash novo hash SHA-256
      * @param now instante atual
+     * @param gracePeriod janela em que o token anterior continua aceito
      */
-    public void rotate(String refreshTokenHash, Instant now) {
+    public void rotate(String refreshTokenHash, Instant now, Duration gracePeriod) {
+        this.previousRefreshTokenHash = this.refreshTokenHash;
+        this.previousRefreshTokenValidUntil = now.plus(gracePeriod);
         this.refreshTokenHash = refreshTokenHash;
         this.lastActivityAt = now;
+    }
+
+    /**
+     * Indica se o hash informado é o refresh token anterior e ainda está na janela de tolerância.
+     *
+     * @param refreshTokenHash hash SHA-256 recebido
+     * @param now instante atual
+     * @return verdadeiro quando o token anterior ainda pode ser trocado
+     */
+    public boolean acceptsPreviousRefreshToken(String refreshTokenHash, Instant now) {
+        return previousRefreshTokenHash != null
+                && previousRefreshTokenHash.equals(refreshTokenHash)
+                && previousRefreshTokenValidUntil != null
+                && now.isBefore(previousRefreshTokenValidUntil);
     }
 
     /**

@@ -30,6 +30,18 @@ public interface UserSessionRepository extends JpaRepository<UserSession, UUID> 
     Optional<UserSession> findByRefreshTokenHashForUpdate(@Param("refreshTokenHash") String refreshTokenHash);
 
     /**
+     * Busca a sessão pelo hash do refresh token anterior, serializando renovações concorrentes.
+     *
+     * @param previousRefreshTokenHash hash SHA-256 do refresh token anterior
+     * @return a sessão, quando o token anterior pertence a alguma sessão
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select session from UserSession session "
+            + "where session.previousRefreshTokenHash = :previousRefreshTokenHash")
+    Optional<UserSession> findByPreviousRefreshTokenHashForUpdate(
+            @Param("previousRefreshTokenHash") String previousRefreshTokenHash);
+
+    /**
      * Lista as sessões ativas do usuário.
      *
      * @param userId conta consultada

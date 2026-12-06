@@ -45,6 +45,17 @@ describe("proxy", () => {
     expect(response.cookies.get("psif_access_token")?.value).toBe("novo");
   });
 
+  it("keeps the refresh cookie when the renewal only returns an access token", async () => {
+    vi.mocked(refreshSession).mockResolvedValue({ accessToken: "novo" });
+
+    const response = await proxy(
+      request("/alunos", `psif_access_token=${token(-60)}; psif_refresh_token=r`),
+    );
+
+    expect(response.cookies.get("psif_access_token")?.value).toBe("novo");
+    expect(response.cookies.get("psif_refresh_token")).toBeUndefined();
+  });
+
   it("clears the cookies when the session ended", async () => {
     vi.mocked(refreshSession).mockRejectedValue({
       type: "urn:psif:auth:session-ended",

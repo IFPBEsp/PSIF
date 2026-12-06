@@ -6,6 +6,7 @@ import {
   invalidPayloadResponse,
   problemResponse,
 } from "@/shared/lib/api/bff-response";
+import type { BackendSession } from "@/shared/lib/api/session-cookies";
 import { toSessionTokens } from "@/shared/lib/api/session-cookies";
 
 export const dynamic = "force-dynamic";
@@ -13,11 +14,6 @@ export const dynamic = "force-dynamic";
 type LoginBody = {
   email?: unknown;
   password?: unknown;
-};
-
-type BackendSession = {
-  accessToken?: string;
-  refreshToken?: string;
 };
 
 export async function POST(request: NextRequest) {

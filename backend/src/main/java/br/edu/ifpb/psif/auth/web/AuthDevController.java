@@ -86,6 +86,7 @@ public class AuthDevController {
                 tokens.accessToken(),
                 tokens.refreshToken(),
                 BEARER,
-                properties.accessTokenTtl().toSeconds());
+                properties.accessTokenTtl().toSeconds(),
+                properties.inactivityTimeout().toSeconds());
     }
 }

@@ -77,6 +77,7 @@ class AccessTokenServiceTest {
                 ttl,
                 Duration.ofHours(2),
                 Duration.ofMinutes(1),
+                Duration.ofSeconds(30),
                 new AuthProperties.Bootstrap("Ana", "ana@ifpb.edu.br", "Senha@123", "Psicopedagoga"));
     }
 

@@ -39,6 +39,24 @@ describe("session-cookies", () => {
     expect(access?.options.maxAge).toBe(600);
   });
 
+  it("uses the validity returned by the backend", () => {
+    const [access, refresh] = sessionCookies({
+      accessToken: "a",
+      refreshToken: "r",
+      expiresInSeconds: 120,
+      refreshExpiresInSeconds: 900,
+    });
+
+    expect(access?.options.maxAge).toBe(120);
+    expect(refresh?.options.maxAge).toBe(900);
+  });
+
+  it("keeps the current refresh cookie when the renewal only returns an access token", () => {
+    const cookies = sessionCookies({ accessToken: "a" });
+
+    expect(cookies.map((cookie) => cookie.name)).toEqual(["psif_access_token"]);
+  });
+
   it("marks the cookies as secure in production", () => {
     vi.stubEnv("NODE_ENV", "production");
 
@@ -74,7 +92,27 @@ describe("session-cookies", () => {
     });
   });
 
-  it("rejects incomplete backend responses", () => {
-    expect(() => toSessionTokens({ accessToken: "a" })).toThrow("tokens da sessão");
+  it("rejects responses without an access token", () => {
+    expect(() => toSessionTokens({ refreshToken: "r" })).toThrow("tokens da sessão");
+  });
+
+  it("carries the token validity returned by the backend", () => {
+    expect(
+      toSessionTokens({
+        accessToken: "a",
+        refreshToken: "r",
+        expiresInSeconds: 600,
+        refreshExpiresInSeconds: 7200,
+      }),
+    ).toEqual({
+      accessToken: "a",
+      refreshToken: "r",
+      expiresInSeconds: 600,
+      refreshExpiresInSeconds: 7200,
+    });
+  });
+
+  it("accepts a renewal that only returns the access token", () => {
+    expect(toSessionTokens({ accessToken: "a" })).toEqual({ accessToken: "a" });
   });
 });

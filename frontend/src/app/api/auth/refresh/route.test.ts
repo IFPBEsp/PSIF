@@ -25,6 +25,16 @@ describe("POST /api/auth/refresh", () => {
     expect(response.cookies.get("psif_refresh_token")?.value).toBe("novo-r");
   });
 
+  it("keeps the current refresh cookie when the backend only renews the access token", async () => {
+    vi.mocked(refreshSession).mockResolvedValue({ accessToken: "novo" });
+
+    const response = await POST(request("psif_refresh_token=antigo"));
+
+    expect(response.status).toBe(204);
+    expect(response.cookies.get("psif_access_token")?.value).toBe("novo");
+    expect(response.cookies.get("psif_refresh_token")).toBeUndefined();
+  });
+
   it("reports the session ended when the cookie is missing", async () => {
     const response = await POST(request(""));
 

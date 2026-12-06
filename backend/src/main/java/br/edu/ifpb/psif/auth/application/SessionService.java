@@ -77,16 +77,25 @@ public class SessionService {
 
     /**
      * Renova o acesso rotacionando o refresh token.
+     * <p>
+     * Quando a requisição chega com o token imediatamente anterior, dentro da janela de
+     * tolerância, a rotação já aconteceu em outra requisição paralela: a sessão continua a mesma,
+     * só o token de acesso é emitido. Assim duas renovações concorrentes não derrubam a sessão.
      *
      * @param refreshToken refresh token recebido
-     * @return os novos tokens
+     * @return os novos tokens; o refresh token é nulo quando ele já foi rotacionado por outra
+     *     requisição e deve ser mantido pelo cliente
      * @throws AuthFailureException quando a sessão não está mais válida
      */
     @Transactional(noRollbackFor = AuthFailureException.class)
     public SessionTokens refresh(String refreshToken) {
         Instant now = Instant.now();
-        UserSession session = sessions.findByRefreshTokenHashForUpdate(hash(refreshToken))
-                .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED));
+        String tokenHash = hash(refreshToken);
+        UserSession session = sessions.findByRefreshTokenHashForUpdate(tokenHash)
+                .orElseGet(() -> sessions.findByPreviousRefreshTokenHashForUpdate(tokenHash)
+                        .filter(candidate -> candidate.acceptsPreviousRefreshToken(tokenHash, now))
+                        .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED)));
+        boolean reusingPreviousToken = !session.getRefreshTokenHash().equals(tokenHash);
 
         if (session.isRevoked()) {
             throw new AuthFailureException(failureOf(session));
@@ -105,8 +114,15 @@ public class SessionService {
             throw new AuthFailureException(AuthFailure.ACCOUNT_DISABLED);
         }
 
+        if (reusingPreviousToken) {
+            session.touch(now);
+            String accessToken = accessTokens.issue(user.getId(), session.getId());
+
+            return new SessionTokens(accessToken, null, session.getId());
+        }
+
         String nextRefreshToken = newRefreshToken();
-        session.rotate(hash(nextRefreshToken), now);
+        session.rotate(hash(nextRefreshToken), now, properties.refreshGracePeriod());
         String accessToken = accessTokens.issue(user.getId(), session.getId());
 
         return new SessionTokens(accessToken, nextRefreshToken, session.getId());

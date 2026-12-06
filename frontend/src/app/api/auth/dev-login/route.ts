@@ -8,17 +8,13 @@ import {
   notFoundResponse,
   problemResponse,
 } from "@/shared/lib/api/bff-response";
+import type { BackendSession } from "@/shared/lib/api/session-cookies";
 import { toSessionTokens } from "@/shared/lib/api/session-cookies";
 
 export const dynamic = "force-dynamic";
 
 type DevLoginBody = {
   userId?: unknown;
-};
-
-type BackendSession = {
-  accessToken?: string;
-  refreshToken?: string;
 };
 
 export async function POST(request: NextRequest) {

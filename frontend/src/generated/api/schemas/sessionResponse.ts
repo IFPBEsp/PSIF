@@ -12,10 +12,12 @@
 export interface SessionResponse {
   /** Token de acesso de curta duração */
   accessToken?: string;
-  /** Refresh token da sessão */
+  /** Refresh token da sessão, ausente quando o cliente deve manter o atual */
   refreshToken?: string;
   /** Tipo do token de acesso */
   tokenType?: string;
   /** Validade do token de acesso em segundos */
   expiresInSeconds?: number;
+  /** Validade do refresh token em segundos */
+  refreshExpiresInSeconds?: number;
 }

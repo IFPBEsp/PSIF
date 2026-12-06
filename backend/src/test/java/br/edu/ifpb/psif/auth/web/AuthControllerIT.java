@@ -213,20 +213,32 @@ class AuthControllerIT {
     }
 
     @Test
-    void shouldRotateRefreshTokenAndRejectTheOldOne() throws Exception {
+    void shouldRotateRefreshTokenAndTolerateConcurrentRenewal() throws Exception {
         insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
         JsonNode session = login("psicopedagoga@ifpb.edu.br", PASSWORD);
+        String originalRefreshToken = session.get("refreshToken").asText();
 
         HttpResponse<String> refreshed = post(
-                "/auth/refresh", Map.of("refreshToken", session.get("refreshToken").asText()));
+                "/auth/refresh", Map.of("refreshToken", originalRefreshToken));
 
         assertEquals(200, refreshed.statusCode());
         JsonNode renewed = objectMapper.readTree(refreshed.body());
-        assertNotEquals(session.get("refreshToken").asText(), renewed.get("refreshToken").asText());
+        assertNotEquals(originalRefreshToken, renewed.get("refreshToken").asText());
         assertNotEquals(session.get("accessToken").asText(), renewed.get("accessToken").asText());
+        assertEquals(7200, renewed.get("refreshExpiresInSeconds").asLong());
 
+        HttpResponse<String> concurrent = post(
+                "/auth/refresh", Map.of("refreshToken", originalRefreshToken));
+
+        assertEquals(200, concurrent.statusCode());
+        JsonNode tolerated = objectMapper.readTree(concurrent.body());
+        assertTrue(tolerated.get("refreshToken").isNull());
+        assertEquals(200, get("/auth/me", tolerated.get("accessToken").asText()).statusCode());
+
+        jdbcTemplate.update(
+                "UPDATE user_sessions SET previous_refresh_token_valid_until = now() - interval '1 second'");
         HttpResponse<String> reused = post(
-                "/auth/refresh", Map.of("refreshToken", session.get("refreshToken").asText()));
+                "/auth/refresh", Map.of("refreshToken", originalRefreshToken));
 
         assertEquals(401, reused.statusCode());
         assertEquals("urn:psif:auth:session-ended", objectMapper.readTree(reused.body()).get("type").asText());

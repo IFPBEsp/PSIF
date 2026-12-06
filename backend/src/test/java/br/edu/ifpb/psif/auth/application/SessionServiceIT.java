@@ -79,7 +79,41 @@ class SessionServiceIT {
 
         SessionTokens renewed = sessions.refresh(tokens.refreshToken());
 
-        assertThat(renewed.refreshToken()).isNotEqualTo(tokens.refreshToken());
+        assertThat(renewed.refreshToken()).isNotNull().isNotEqualTo(tokens.refreshToken());
+    }
+
+    @Test
+    void shouldTolerateConcurrentRefreshWithThePreviousToken() {
+        User user = insertActiveUser("professor@ifpb.edu.br", UserRole.TEACHER);
+        SessionTokens tokens = sessions.create(user);
+
+        SessionTokens first = sessions.refresh(tokens.refreshToken());
+        String rotatedHash = storedRefreshTokenHash(tokens.sessionId());
+
+        SessionTokens concurrent = sessions.refresh(tokens.refreshToken());
+
+        assertThat(concurrent.sessionId()).isEqualTo(tokens.sessionId());
+        assertThat(concurrent.refreshToken())
+                .as("a requisição concorrente não deve sobrescrever o refresh token já rotacionado")
+                .isNull();
+        assertThat(accessTokens.decode(concurrent.accessToken()).sessionId()).isEqualTo(tokens.sessionId());
+        assertThat(storedRefreshTokenHash(tokens.sessionId()))
+                .as("a sessão deve continuar com o token emitido na primeira rotação")
+                .isEqualTo(rotatedHash);
+        assertThat(first.refreshToken()).isNotEqualTo(tokens.refreshToken());
+    }
+
+    @Test
+    void shouldRejectPreviousRefreshTokenAfterTheGracePeriod() {
+        User user = insertActiveUser("professor@ifpb.edu.br", UserRole.TEACHER);
+        SessionTokens tokens = sessions.create(user);
+        sessions.refresh(tokens.refreshToken());
+
+        jdbcTemplate.update(
+                "UPDATE user_sessions SET previous_refresh_token_valid_until = now() - interval '1 second' "
+                        + "WHERE id = ?",
+                tokens.sessionId());
+
         assertThatThrownBy(() -> sessions.refresh(tokens.refreshToken()))
                 .isInstanceOf(AuthFailureException.class)
                 .extracting(exception -> ((AuthFailureException) exception).getFailure())
@@ -315,5 +349,10 @@ class SessionServiceIT {
     private String revocationReason(UUID sessionId) {
         return jdbcTemplate.queryForObject(
                 "SELECT revocation_reason FROM user_sessions WHERE id = ?", String.class, sessionId);
+    }
+
+    private String storedRefreshTokenHash(UUID sessionId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT refresh_token_hash FROM user_sessions WHERE id = ?", String.class, sessionId);
     }
 }

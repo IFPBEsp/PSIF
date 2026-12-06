@@ -57,6 +57,7 @@ class AuthConfigurationCheckTest {
                 Duration.ofMinutes(10),
                 Duration.ofHours(2),
                 Duration.ofMinutes(1),
+                Duration.ofSeconds(30),
                 new AuthProperties.Bootstrap("Ana", "ana@ifpb.edu.br", "Senha@123", "Psicopedagoga"));
 
         return new AuthConfigurationCheck(properties, environment);
