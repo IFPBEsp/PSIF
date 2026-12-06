@@ -88,58 +88,6 @@ A estratégia de autenticação varia por projeto, e uma implementação comum c
 
 A autorização acontece no backend e pode controlar leitura, criação, edição, remoção, aprovação e a execução de ações específicas. O frontend adapta a interface com base nessas permissões, mas isso nunca substitui a proteção no servidor.
 
-### Catálogo de permissões
-
-O catálogo é um enum `Permission` (identificadores `RECURSO_ACAO` em `UPPER_SNAKE_CASE`) com um mapa estático `RolePermissions` (`UserRole -> Set<Permission>`), derivado da matriz de permissões do produto. Permissões são derivadas do perfil a cada requisição e não entram no JWT.
-
-| Permissão | Psicopedagoga | Professor | Aluno | Responsável |
-| --- | --- | --- | --- | --- |
-| `STUDENTS_VIEW` | sim | sim | não | não |
-| `STUDENTS_MANAGE` | sim | não | não | não |
-| `STUDENTS_PROFILE_VIEW` | sim | sim | sim | sim |
-| `STUDENTS_HEALTH_VIEW` | sim | não | não | não |
-| `STUDENTS_FOLLOW_UPS_VIEW` | sim | não | sim | sim |
-| `STUDENTS_CHARACTERISTICS_VIEW` | sim | sim | não | não |
-| `STUDENTS_WEEKLY_PLAN_VIEW` | sim | não | sim | sim |
-| `SCHEDULE_VIEW` | sim | sim | sim | sim |
-| `EVENTS_MANAGE` | sim | sim | não | não |
-| `EVENTS_PARTICIPATE` | sim | sim | sim | sim |
-| `APPOINTMENT_REQUESTS_REVIEW` | sim | não | não | não |
-| `APPOINTMENT_REQUESTS_CREATE` | não | não | sim | sim |
-| `ADAPTED_ACTIVITIES_VIEW` | sim | sim | sim | sim |
-| `ADAPTED_ACTIVITIES_MANAGE` | não | sim | não | não |
-| `TEACHER_NOTES_VIEW` | sim | sim | não | não |
-| `TEACHER_NOTES_CREATE` | não | sim | não | não |
-| `INFORMATION_RECEIVE` | sim | não | não | não |
-| `INFORMATION_SEND` | não | não | sim | sim |
-| `CLASSES_VIEW` | sim | sim | não | não |
-| `CLASSES_MANAGE` | sim | não | não | não |
-| `COURSES_MANAGE` | sim | não | não | não |
-| `TEACHERS_MANAGE` | sim | não | não | não |
-| `DIFFICULTIES_MANAGE` | sim | não | não | não |
-| `TEAM_MANAGE` | sim | não | não | não |
-| `FORMS_MANAGE` | sim | não | não | não |
-| `LIBRARY_SEARCH` | sim | não | não | não |
-| `CREDENTIALS_RESET` | sim | não | não | não |
-
-Telas universais (`T01` a `T05` e `T26`) não exigem permissão. `CREDENTIALS_RESET` já nasce no catálogo para uso posterior. O teste da matriz (`RolePermissionsTest`) compara cada perfil ao conjunto esperado e falha se o catálogo divergir.
-
-### Enforcement de autorização
-
-Method security é habilitado (`@EnableMethodSecurity`) e operações protegidas usam anotação de pré-autorização por autoridade. O `SessionAuthenticationFilter` publica `ROLE_<PERFIL>` e uma autoridade por permissão do catálogo. A ausência de permissão retorna `403` com `ProblemDetail` de `type` `urn:psif:auth:access-denied`, título "Acesso negado" e detalhe do estado T26 ("Você não tem acesso a esta tela."), sem efeitos colaterais na operação recusada.
-
-### Política de visibilidade de alunos
-
-A política expõe um `StudentScope` (`ALL`, `TEACHER`, `STUDENT`, `GUARDIAN`, `NONE`) e uma verificação `canView(user, studentId)`:
-
-- **Psicopedagoga:** `ALL` — vê todos os alunos, ativos e inativos.
-- **Professor:** `TEACHER` — vê apenas alunos ativos das turmas com vínculo ativo (`teacher_class_assignments` + `student_class_enrollments`).
-- **Aluno:** `STUDENT` — vê apenas a si próprio (`students.user_id = usuário da sessão`).
-- **Responsável:** `GUARDIAN` — vê alunos vinculados ativos, menores de 18 anos ou com autorização de acesso vigente (`student_guardians` + `guardian_access_authorizations`).
-- **Perfil desconhecido:** `NONE`.
-
-O escopo é aplicado na consulta SQL antes da contagem e da paginação. A abertura de aluno retorna `404` idêntico para identificador inexistente e aluno fora do escopo, sem revelar que o registro existe.
-
 ## 6. Banco de dados
 
 O banco relacional inicial é PostgreSQL, com migrações versionadas, identificadores consistentes, auditoria quando necessária, soft delete quando fizer sentido, índices baseados em consultas reais e paginação e filtros para grandes conjuntos.
