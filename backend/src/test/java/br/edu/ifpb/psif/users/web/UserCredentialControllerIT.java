@@ -69,6 +69,7 @@ class UserCredentialControllerIT {
         jdbcTemplate.update("DELETE FROM student_guardians");
         jdbcTemplate.update("DELETE FROM students");
         jdbcTemplate.update("DELETE FROM guardians");
+        jdbcTemplate.update("DELETE FROM teachers");
         jdbcTemplate.update("DELETE FROM users");
     }
 
@@ -234,7 +235,7 @@ class UserCredentialControllerIT {
     }
 
     private UUID insertUser(String email, String role, String status, String jobTitle) {
-        return jdbcTemplate.queryForObject(
+        UUID userId = jdbcTemplate.queryForObject(
                 "INSERT INTO users (name, email, password_hash, role, job_title, status, first_access_completed_at) "
                         + "VALUES ('Pessoa Teste', ?, ?, ?, ?, ?, "
                         + "CASE WHEN ? = 'ACTIVE' THEN now() ELSE NULL END) RETURNING id",
@@ -245,6 +246,12 @@ class UserCredentialControllerIT {
                 jobTitle,
                 status,
                 status);
+
+        if ("TEACHER".equals(role)) {
+            jdbcTemplate.update("INSERT INTO teachers (user_id) VALUES (?)", userId);
+        }
+
+        return userId;
     }
 
     private String accessToken(String email) throws IOException, InterruptedException {

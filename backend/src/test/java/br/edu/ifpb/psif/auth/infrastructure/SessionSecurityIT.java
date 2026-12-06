@@ -99,6 +99,7 @@ class SessionSecurityIT {
         jdbcTemplate.update("DELETE FROM student_guardians");
         jdbcTemplate.update("DELETE FROM students");
         jdbcTemplate.update("DELETE FROM guardians");
+        jdbcTemplate.update("DELETE FROM teachers");
         jdbcTemplate.update("DELETE FROM users");
     }
 
@@ -246,6 +247,34 @@ class SessionSecurityIT {
     }
 
     @Test
+    void shouldReportAccountDisabledForTeacherDeactivatedInProfile() throws Exception {
+        UUID userId = insertUser("professor@ifpb.edu.br", "TEACHER", "ACTIVE");
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        jdbcTemplate.update("UPDATE teachers SET status = 'INACTIVE' WHERE user_id = ?", userId);
+        HttpResponse<String> response = get("/test/business", tokens.accessToken());
+
+        assertEquals(401, response.statusCode());
+        assertProblem(response.body(), ACCOUNT_DISABLED, "Acesso desativado");
+    }
+
+    @Test
+    void shouldReportAccountDisabledForStudentWithInactiveRecord() throws Exception {
+        UUID userId = insertUser("aluno@academico.ifpb.edu.br", "STUDENT", "ACTIVE");
+        jdbcTemplate.update(
+                "INSERT INTO students (user_id, birth_date, city) "
+                        + "VALUES (?, (current_date - INTERVAL '16 years')::date, 'Esperança')",
+                userId);
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+
+        jdbcTemplate.update("UPDATE students SET status = 'INACTIVE' WHERE user_id = ?", userId);
+        HttpResponse<String> response = get("/test/business", tokens.accessToken());
+
+        assertEquals(401, response.statusCode());
+        assertProblem(response.body(), ACCOUNT_DISABLED, "Acesso desativado");
+    }
+
+    @Test
     void shouldReportAccountDisabledForGuardianWithoutEligibleStudent() throws Exception {
         UUID userId = insertUser("responsavel@email.com", "GUARDIAN", "ACTIVE");
         jdbcTemplate.update(
@@ -282,7 +311,7 @@ class SessionSecurityIT {
     }
 
     private UUID insertUser(String email, String role, String status) {
-        return jdbcTemplate.queryForObject(
+        UUID userId = jdbcTemplate.queryForObject(
                 "INSERT INTO users (name, email, password_hash, role, job_title, status, first_access_completed_at) "
                         + "VALUES ('Pessoa Teste', ?, '{bcrypt}hash', ?, ?, ?, "
                         + "CASE WHEN ? = 'ACTIVE' THEN now() ELSE NULL END) RETURNING id",
@@ -292,6 +321,12 @@ class SessionSecurityIT {
                 "PSYCHOPEDAGOGUE".equals(role) ? "Psicopedagoga" : null,
                 status,
                 status);
+
+        if ("TEACHER".equals(role)) {
+            jdbcTemplate.update("INSERT INTO teachers (user_id) VALUES (?)", userId);
+        }
+
+        return userId;
     }
 
     private String expiredToken() {

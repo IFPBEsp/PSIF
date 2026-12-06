@@ -19,9 +19,7 @@ import br.edu.ifpb.psif.auth.domain.UserSessionRepository;
 import br.edu.ifpb.psif.auth.infrastructure.AuthProperties;
 import br.edu.ifpb.psif.users.domain.User;
 import br.edu.ifpb.psif.users.domain.UserRepository;
-import br.edu.ifpb.psif.users.domain.UserRole;
-import br.edu.ifpb.psif.users.domain.UserStatus;
-import br.edu.ifpb.psif.users.infrastructure.GuardianAccessRepository;
+import br.edu.ifpb.psif.users.infrastructure.AccountAccessRepository;
 
 /**
  * Cria, valida e encerra sessões persistidas no servidor.
@@ -33,7 +31,7 @@ public class SessionService {
 
     private final UserSessionRepository sessions;
     private final UserRepository users;
-    private final GuardianAccessRepository guardianAccess;
+    private final AccountAccessRepository accountAccess;
     private final AccessTokenService accessTokens;
     private final AuthProperties properties;
     private final SecureRandom random = new SecureRandom();
@@ -43,19 +41,19 @@ public class SessionService {
      *
      * @param sessions acesso às sessões
      * @param users acesso às contas
-     * @param guardianAccess consulta de acesso do responsável
+     * @param accountAccess consulta de acesso da conta
      * @param accessTokens emissor do token de acesso
      * @param properties configuração de autenticação
      */
     public SessionService(
             UserSessionRepository sessions,
             UserRepository users,
-            GuardianAccessRepository guardianAccess,
+            AccountAccessRepository accountAccess,
             AccessTokenService accessTokens,
             AuthProperties properties) {
         this.sessions = sessions;
         this.users = users;
-        this.guardianAccess = guardianAccess;
+        this.accountAccess = accountAccess;
         this.accessTokens = accessTokens;
         this.properties = properties;
     }
@@ -98,7 +96,7 @@ public class SessionService {
         User user = users.findById(session.getUserId())
                 .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED));
 
-        if (!hasAccess(user)) {
+        if (!accountAccess.hasAccess(user)) {
             session.revoke(RevocationReason.ACCOUNT_DISABLED, now);
             throw new AuthFailureException(AuthFailure.ACCOUNT_DISABLED);
         }
@@ -135,7 +133,7 @@ public class SessionService {
         User user = users.findById(claims.userId())
                 .orElseThrow(() -> new AuthFailureException(AuthFailure.SESSION_ENDED));
 
-        if (!hasAccess(user)) {
+        if (!accountAccess.hasAccess(user)) {
             session.revoke(RevocationReason.ACCOUNT_DISABLED, now);
             throw new AuthFailureException(AuthFailure.ACCOUNT_DISABLED);
         }
@@ -177,18 +175,6 @@ public class SessionService {
     @Transactional
     public int revokeAllSessions(UUID userId, RevocationReason reason) {
         return sessions.revokeAll(userId, Instant.now(), reason);
-    }
-
-    private boolean hasAccess(User user) {
-        if (user.getStatus() == UserStatus.INACTIVE) {
-            return false;
-        }
-
-        if (user.getRole() == UserRole.GUARDIAN) {
-            return guardianAccess.hasAccess(user.getId());
-        }
-
-        return true;
     }
 
     private void touchIfNeeded(UserSession session, Instant now) {

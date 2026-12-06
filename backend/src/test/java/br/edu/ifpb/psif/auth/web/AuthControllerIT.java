@@ -87,6 +87,7 @@ class AuthControllerIT {
         jdbcTemplate.update("DELETE FROM student_guardians");
         jdbcTemplate.update("DELETE FROM students");
         jdbcTemplate.update("DELETE FROM guardians");
+        jdbcTemplate.update("DELETE FROM teachers");
         jdbcTemplate.update("DELETE FROM users");
     }
 
@@ -157,6 +158,28 @@ class AuthControllerIT {
         insertUser("psicopedagoga@ifpb.edu.br", "PSYCHOPEDAGOGUE", "INACTIVE", "Psicopedagoga");
 
         HttpResponse<String> response = post("/auth/login", Map.of("email", "psicopedagoga@ifpb.edu.br", "password", PASSWORD));
+
+        assertGenericFailure(response);
+    }
+
+    @Test
+    void shouldRejectTeacherDeactivatedInProfileWithSameGenericMessage() throws Exception {
+        UUID userId = insertUser("professor@ifpb.edu.br", "TEACHER", "ACTIVE", null);
+        jdbcTemplate.update("UPDATE teachers SET status = 'INACTIVE' WHERE user_id = ?", userId);
+
+        HttpResponse<String> response =
+                post("/auth/login", Map.of("email", "professor@ifpb.edu.br", "password", PASSWORD));
+
+        assertGenericFailure(response);
+    }
+
+    @Test
+    void shouldRejectStudentWithInactiveRecordWithSameGenericMessage() throws Exception {
+        UUID userId = insertUser("aluno@academico.ifpb.edu.br", "STUDENT", "ACTIVE", null);
+        jdbcTemplate.update("UPDATE students SET status = 'INACTIVE' WHERE user_id = ?", userId);
+
+        HttpResponse<String> response =
+                post("/auth/login", Map.of("email", "aluno@academico.ifpb.edu.br", "password", PASSWORD));
 
         assertGenericFailure(response);
     }
@@ -289,10 +312,7 @@ class AuthControllerIT {
     private void giveGuardianAccess(UUID guardianUserId) {
         UUID studentUserId = insertUser("aluno-vinculado@ifpb.edu.br", "STUDENT", "ACTIVE", null);
         UUID studentId = jdbcTemplate.queryForObject(
-                "INSERT INTO students (user_id, birth_date, city) "
-                        + "VALUES (?, (current_date - INTERVAL '10 years')::date, 'Esperança') RETURNING id",
-                UUID.class,
-                studentUserId);
+                "SELECT id FROM students WHERE user_id = ?", UUID.class, studentUserId);
         UUID guardianId = jdbcTemplate.queryForObject(
                 "INSERT INTO guardians (user_id, name, relationship, phone) "
                         + "VALUES (?, 'Responsavel', 'MOTHER', '(83) 99999-0000') RETURNING id",
@@ -322,7 +342,7 @@ class AuthControllerIT {
     }
 
     private UUID insertUser(String email, String role, String status, String jobTitle) {
-        return jdbcTemplate.queryForObject(
+        UUID userId = jdbcTemplate.queryForObject(
                 "INSERT INTO users (name, email, password_hash, role, job_title, status, first_access_completed_at) "
                         + "VALUES ('Pessoa Teste', ?, ?, ?, ?, ?, "
                         + "CASE WHEN ? = 'ACTIVE' THEN now() ELSE NULL END) RETURNING id",
@@ -333,6 +353,18 @@ class AuthControllerIT {
                 jobTitle,
                 status,
                 status);
+
+        if ("TEACHER".equals(role)) {
+            jdbcTemplate.update("INSERT INTO teachers (user_id) VALUES (?)", userId);
+        }
+        if ("STUDENT".equals(role)) {
+            jdbcTemplate.update(
+                    "INSERT INTO students (user_id, birth_date, city) "
+                            + "VALUES (?, (current_date - INTERVAL '10 years')::date, 'Esperança')",
+                    userId);
+        }
+
+        return userId;
     }
 
     private HttpResponse<String> get(String path, String token) throws IOException, InterruptedException {

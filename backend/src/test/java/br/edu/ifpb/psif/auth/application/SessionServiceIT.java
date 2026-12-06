@@ -60,6 +60,7 @@ class SessionServiceIT {
         jdbcTemplate.update("DELETE FROM student_guardians");
         jdbcTemplate.update("DELETE FROM students");
         jdbcTemplate.update("DELETE FROM guardians");
+        jdbcTemplate.update("DELETE FROM teachers");
         jdbcTemplate.update("DELETE FROM users");
 
         adminId = insertPsychopedagogue("admin@ifpb.edu.br");
@@ -156,6 +157,36 @@ class SessionServiceIT {
     }
 
     @Test
+    void shouldCutAccessOfDeactivatedTeacherOnNextRequest() {
+        User user = insertActiveUser("professor@ifpb.edu.br", UserRole.TEACHER);
+        SessionTokens tokens = sessions.create(user);
+        jdbcTemplate.update("UPDATE teachers SET status = 'INACTIVE' WHERE user_id = ?", user.getId());
+        entityManager.clear();
+
+        assertThatThrownBy(() -> sessions.authenticate(accessTokens.decode(tokens.accessToken())))
+                .isInstanceOf(AuthFailureException.class)
+                .extracting(exception -> ((AuthFailureException) exception).getFailure())
+                .isEqualTo(AuthFailure.ACCOUNT_DISABLED);
+        assertThat(revocationReason(tokens.sessionId())).isEqualTo("ACCOUNT_DISABLED");
+    }
+
+    @Test
+    void shouldCutAccessOfStudentWithInactiveRecordOnNextRequest() {
+        UUID studentId = insertStudent("aluno@academico.ifpb.edu.br", LocalDate.now(SAO_PAULO).minusYears(16));
+        UUID userId = jdbcTemplate.queryForObject(
+                "SELECT user_id FROM students WHERE id = ?", UUID.class, studentId);
+        SessionTokens tokens = sessions.create(users.findById(userId).orElseThrow());
+        jdbcTemplate.update("UPDATE students SET status = 'INACTIVE' WHERE id = ?", studentId);
+        entityManager.clear();
+
+        assertThatThrownBy(() -> sessions.authenticate(accessTokens.decode(tokens.accessToken())))
+                .isInstanceOf(AuthFailureException.class)
+                .extracting(exception -> ((AuthFailureException) exception).getFailure())
+                .isEqualTo(AuthFailure.ACCOUNT_DISABLED);
+        assertThat(revocationReason(tokens.sessionId())).isEqualTo("ACCOUNT_DISABLED");
+    }
+
+    @Test
     void shouldAllowGuardianWithActiveStudentUnderEighteen() {
         UUID guardianId = insertGuardianAccount("responsavel@email.com");
         UUID studentId = insertStudent("aluno@academico.ifpb.edu.br", LocalDate.now(SAO_PAULO).minusYears(15));
@@ -212,7 +243,13 @@ class SessionServiceIT {
     private User insertActiveUser(String email, UserRole role) {
         String jobTitle = role == UserRole.PSYCHOPEDAGOGUE ? "Psicopedagoga" : null;
         User user = User.createAwaitingFirstAccess("Pessoa Teste", email, "{bcrypt}hash", role, jobTitle);
-        return users.save(user);
+        User saved = users.save(user);
+
+        if (role == UserRole.TEACHER) {
+            jdbcTemplate.update("INSERT INTO teachers (user_id) VALUES (?)", saved.getId());
+        }
+
+        return saved;
     }
 
     private UUID insertPsychopedagogue(String email) {

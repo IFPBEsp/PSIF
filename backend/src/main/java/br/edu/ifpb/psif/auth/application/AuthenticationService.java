@@ -6,9 +6,7 @@ import org.springframework.stereotype.Service;
 import br.edu.ifpb.psif.shared.error.UnauthorizedException;
 import br.edu.ifpb.psif.users.domain.User;
 import br.edu.ifpb.psif.users.domain.UserRepository;
-import br.edu.ifpb.psif.users.domain.UserRole;
-import br.edu.ifpb.psif.users.domain.UserStatus;
-import br.edu.ifpb.psif.users.infrastructure.GuardianAccessRepository;
+import br.edu.ifpb.psif.users.infrastructure.AccountAccessRepository;
 
 /**
  * Autentica credenciais e cria a sessão correspondente.
@@ -20,7 +18,7 @@ public class AuthenticationService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
-    private final GuardianAccessRepository guardianAccess;
+    private final AccountAccessRepository accountAccess;
     private final SessionService sessions;
 
     /**
@@ -28,24 +26,24 @@ public class AuthenticationService {
      *
      * @param users acesso às contas
      * @param passwordEncoder verificador de senha
-     * @param guardianAccess consulta de acesso do responsável
+     * @param accountAccess consulta de acesso da conta
      * @param sessions serviço de sessões
      */
     public AuthenticationService(
             UserRepository users,
             PasswordEncoder passwordEncoder,
-            GuardianAccessRepository guardianAccess,
+            AccountAccessRepository accountAccess,
             SessionService sessions) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
-        this.guardianAccess = guardianAccess;
+        this.accountAccess = accountAccess;
         this.sessions = sessions;
     }
 
     /**
      * Autentica a conta e cria uma sessão ativa.
      * <p>
-     * E-mail inexistente, senha incorreta, conta inativa e responsável sem aluno elegível recebem a
+     * E-mail inexistente, senha incorreta, conta inativa e perfil sem acesso elegível recebem a
      * mesma resposta genérica.
      *
      * @param email e-mail informado
@@ -56,7 +54,7 @@ public class AuthenticationService {
     public SessionTokens login(String email, String password) {
         User user = users.findByEmailIgnoreCase(email.trim()).orElseThrow(AuthenticationService::invalidCredentials);
 
-        if (!passwordMatches(password, user.getPasswordHash()) || !hasAccess(user)) {
+        if (!passwordMatches(password, user.getPasswordHash()) || !accountAccess.hasAccess(user)) {
             throw invalidCredentials();
         }
 
@@ -69,18 +67,6 @@ public class AuthenticationService {
         } catch (IllegalArgumentException exception) {
             return false;
         }
-    }
-
-    private boolean hasAccess(User user) {
-        if (user.getStatus() == UserStatus.INACTIVE) {
-            return false;
-        }
-
-        if (user.getRole() == UserRole.GUARDIAN) {
-            return guardianAccess.hasAccess(user.getId());
-        }
-
-        return true;
     }
 
     private static UnauthorizedException invalidCredentials() {

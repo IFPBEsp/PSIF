@@ -29,10 +29,15 @@ import org.springframework.test.context.ActiveProfiles;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
 import br.edu.ifpb.psif.auth.application.SessionService;
 import br.edu.ifpb.psif.students.application.StudentVisibilityService;
+import br.edu.ifpb.psif.students.domain.StudentPage;
+import br.edu.ifpb.psif.students.domain.StudentScope;
+import br.edu.ifpb.psif.students.domain.StudentSummary;
+import br.edu.ifpb.psif.students.infrastructure.StudentVisibilityRepository;
 import br.edu.ifpb.psif.users.domain.UserRepository;
 import br.edu.ifpb.testsupport.StudentVisibilityTestController;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,6 +67,9 @@ class StudentVisibilityIT {
 
     @Autowired
     private SessionService sessions;
+
+    @Autowired
+    private StudentVisibilityRepository visibility;
 
     @Autowired
     private UserRepository users;
@@ -116,24 +124,22 @@ class StudentVisibilityIT {
     }
 
     @Test
-    void shouldStopListingStudentsAfterTeacherIsDeactivated() throws Exception {
+    void shouldStopListingStudentsAfterTeacherIsDeactivated() {
         Account teacher = insertTeacher("professor@ifpb.edu.br");
         UUID schoolClass = insertClass(insertCourse("TIN"), 1, 2026);
         assignTeacher(teacher.profileId(), schoolClass);
         Account student = insertStudentInClass(
                 "aluno@academico.ifpb.edu.br", "Aluno Teste", "ACTIVE", schoolClass);
 
-        String token = accessToken(teacher.userId());
-        JsonNode before = getJson("/test/students?page=0&size=10", token);
-        assertEquals(Set.of(student.profileId()), studentIds(before));
-        assertEquals(200, get("/test/students/" + student.profileId(), token).statusCode());
+        assertEquals(Set.of(student.profileId()), itemIds(
+                visibility.findPage(teacher.userId(), StudentScope.TEACHER, 0, 10)));
+        assertTrue(visibility.canView(teacher.userId(), StudentScope.TEACHER, student.profileId()));
 
         jdbcTemplate.update("UPDATE teachers SET status = 'INACTIVE' WHERE id = ?", teacher.profileId());
 
-        JsonNode page = getJson("/test/students?page=0&size=10", token);
-        assertEquals(0, page.get("total").asLong());
-        assertTrue(studentIds(page).isEmpty());
-        assertEquals(404, get("/test/students/" + student.profileId(), token).statusCode());
+        assertEquals(0, visibility.findPage(teacher.userId(), StudentScope.TEACHER, 0, 10).total());
+        assertTrue(itemIds(visibility.findPage(teacher.userId(), StudentScope.TEACHER, 0, 10)).isEmpty());
+        assertFalse(visibility.canView(teacher.userId(), StudentScope.TEACHER, student.profileId()));
     }
 
     @Test
@@ -168,16 +174,13 @@ class StudentVisibilityIT {
     }
 
     @Test
-    void shouldStopListingInactiveStudentRecordForTheStudent() throws Exception {
+    void shouldStopListingInactiveStudentRecordForTheStudent() {
         Account student = insertStudent(
                 "aluno@academico.ifpb.edu.br", "Aluno Teste", "INACTIVE", minorBirthDate());
 
-        String token = accessToken(student.userId());
-
-        JsonNode page = getJson("/test/students?page=0&size=10", token);
-        assertEquals(0, page.get("total").asLong());
-        assertTrue(studentIds(page).isEmpty());
-        assertEquals(404, get("/test/students/" + student.profileId(), token).statusCode());
+        assertEquals(0, visibility.findPage(student.userId(), StudentScope.STUDENT, 0, 10).total());
+        assertTrue(itemIds(visibility.findPage(student.userId(), StudentScope.STUDENT, 0, 10)).isEmpty());
+        assertFalse(visibility.canView(student.userId(), StudentScope.STUDENT, student.profileId()));
     }
 
     @Test
@@ -427,6 +430,12 @@ class StudentVisibilityIT {
     private Set<UUID> studentIds(JsonNode page) {
         Set<UUID> ids = new HashSet<>();
         page.get("items").forEach(item -> ids.add(UUID.fromString(item.get("id").asText())));
+        return ids;
+    }
+
+    private Set<UUID> itemIds(StudentPage page) {
+        Set<UUID> ids = new HashSet<>();
+        page.items().stream().map(StudentSummary::id).forEach(ids::add);
         return ids;
     }
 
