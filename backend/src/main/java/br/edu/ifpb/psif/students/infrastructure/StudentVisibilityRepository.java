@@ -37,7 +37,7 @@ public class StudentVisibilityRepository {
                     ON tca.teacher_id = t.id AND tca.unlinked_at IS NULL
                 JOIN student_class_enrollments sce
                     ON sce.school_class_id = tca.school_class_id AND sce.ended_at IS NULL
-                WHERE t.user_id = ? AND sce.student_id = s.id
+                WHERE t.user_id = ? AND t.status = 'ACTIVE' AND sce.student_id = s.id
             )
             """;
 
@@ -144,7 +144,7 @@ public class StudentVisibilityRepository {
         return switch (scope) {
             case ALL -> new Filter("TRUE", List.of());
             case TEACHER -> new Filter(TEACHER_PREDICATE, List.of(userId));
-            case STUDENT -> new Filter("s.user_id = ?", List.of(userId));
+            case STUDENT -> new Filter("s.user_id = ? AND s.status = 'ACTIVE'", List.of(userId));
             case GUARDIAN -> new Filter(GUARDIAN_PREDICATE, List.of(userId));
             case NONE -> new Filter("FALSE", List.of());
         };

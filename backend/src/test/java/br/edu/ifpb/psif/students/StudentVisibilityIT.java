@@ -116,6 +116,27 @@ class StudentVisibilityIT {
     }
 
     @Test
+    void shouldStopListingStudentsAfterTeacherIsDeactivated() throws Exception {
+        Account teacher = insertTeacher("professor@ifpb.edu.br");
+        UUID schoolClass = insertClass(insertCourse("TIN"), 1, 2026);
+        assignTeacher(teacher.profileId(), schoolClass);
+        Account student = insertStudentInClass(
+                "aluno@academico.ifpb.edu.br", "Aluno Teste", "ACTIVE", schoolClass);
+
+        String token = accessToken(teacher.userId());
+        JsonNode before = getJson("/test/students?page=0&size=10", token);
+        assertEquals(Set.of(student.profileId()), studentIds(before));
+        assertEquals(200, get("/test/students/" + student.profileId(), token).statusCode());
+
+        jdbcTemplate.update("UPDATE teachers SET status = 'INACTIVE' WHERE id = ?", teacher.profileId());
+
+        JsonNode page = getJson("/test/students?page=0&size=10", token);
+        assertEquals(0, page.get("total").asLong());
+        assertTrue(studentIds(page).isEmpty());
+        assertEquals(404, get("/test/students/" + student.profileId(), token).statusCode());
+    }
+
+    @Test
     void shouldStopListingStudentAfterTeacherLosesClass() throws Exception {
         Account teacher = insertTeacher("professor@ifpb.edu.br");
         UUID schoolClass = insertClass(insertCourse("TIN"), 1, 2026);
@@ -144,6 +165,19 @@ class StudentVisibilityIT {
 
         assertEquals(1, page.get("total").asLong());
         assertEquals(Set.of(student.profileId()), studentIds(page));
+    }
+
+    @Test
+    void shouldStopListingInactiveStudentRecordForTheStudent() throws Exception {
+        Account student = insertStudent(
+                "aluno@academico.ifpb.edu.br", "Aluno Teste", "INACTIVE", minorBirthDate());
+
+        String token = accessToken(student.userId());
+
+        JsonNode page = getJson("/test/students?page=0&size=10", token);
+        assertEquals(0, page.get("total").asLong());
+        assertTrue(studentIds(page).isEmpty());
+        assertEquals(404, get("/test/students/" + student.profileId(), token).statusCode());
     }
 
     @Test
