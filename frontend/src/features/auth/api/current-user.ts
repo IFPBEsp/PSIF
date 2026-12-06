@@ -6,7 +6,6 @@ import type { UserIdentityResponse } from "@/generated/api/schemas";
 import { authenticatedFetch } from "@/shared/lib/api/authenticated-fetch";
 import { readSessionTokens } from "@/shared/lib/api/session-cookies";
 import { PATHNAME_HEADER, SESSION_STATE_HEADER } from "@/shared/lib/api/session-headers";
-import { sessionStateFromError } from "@/shared/lib/api/session-state";
 import { toAuthenticatedUser, type CurrentSession } from "@/features/auth/types/session";
 
 export async function getCurrentSession(): Promise<CurrentSession> {
@@ -34,10 +33,14 @@ export async function getCurrentSession(): Promise<CurrentSession> {
 
     return { status: "authenticated", user: toAuthenticatedUser(data) };
   } catch (error) {
-    return {
-      status:
-        sessionStateFromError(error) === "access-disabled" ? "access-disabled" : "session-ended",
-    };
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      (error as { status?: unknown }).status === 401
+    ) {
+      return { status: "session-ended" };
+    }
+    throw error;
   }
 }
 

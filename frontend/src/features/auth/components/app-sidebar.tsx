@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 
 import { navigationGroups } from "@/config/navigation.config";
 import type { AuthenticatedUser } from "@/features/auth/types/session";
-import { can } from "@/features/auth/lib/permissions";
 import { Icon } from "@/shared/components/icon";
 import { SidebarCollapseButton } from "@/shared/components/layout/sidebar-collapse-button";
 import { SidebarSearch } from "@/shared/components/layout/sidebar-search";
-import { SidebarUserCard } from "@/shared/components/layout/sidebar-user-card";
+import { SidebarUserCard } from "@/features/auth/components/sidebar-user-card";
 import {
   Sidebar,
   SidebarContent,
@@ -51,7 +50,7 @@ export function AppSidebar({ user, loginHref }: { user: AuthenticatedUser; login
         <nav aria-label="Principal">
           {navigationGroups.map((group, index) => {
             const filteredGroup = group.filter(
-              (item) => !item.permission || can(user, item.permission),
+              (item) => !item.permission || user.permissions.includes(item.permission),
             );
 
             if (filteredGroup.length === 0) {

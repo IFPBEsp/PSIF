@@ -10,7 +10,7 @@ import { can } from "@/features/auth/lib/permissions";
 import { AccessDeniedState } from "@/shared/components/access-denied-state";
 import { AppBreadcrumbs } from "@/shared/components/layout/app-breadcrumbs";
 import { AppHeader } from "@/shared/components/layout/app-header";
-import { AppSidebar } from "@/shared/components/layout/app-sidebar";
+import { AppSidebar } from "@/features/auth/components/app-sidebar";
 import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
 
 type AdminLayoutProps = Readonly<{

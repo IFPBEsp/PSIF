@@ -1,3 +1,5 @@
+"use client";
+
 import { LogoutButton } from "@/features/auth/components/logout-button";
 import { initialsFromName, userDisplayRole } from "@/features/auth/lib/identity";
 import type { AuthenticatedUser } from "@/features/auth/types/session";
