@@ -178,6 +178,40 @@ class UserCredentialControllerIT {
     }
 
     @Test
+    void shouldAcceptTypedPasswordAtTheBcryptByteLimit() throws Exception {
+        insertUser("psico@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
+        UUID teacherId = insertUser("professor@ifpb.edu.br", "TEACHER", "ACTIVE", null);
+        String password = "a1" + "x".repeat(70);
+
+        HttpResponse<String> response = post(
+                "/users/" + teacherId + "/password-reset",
+                Map.of("password", password),
+                accessToken("psico@ifpb.edu.br"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(objectMapper.readTree(response.body()).get("provisionalPassword").asText())
+                .isEqualTo(password);
+    }
+
+    @Test
+    void shouldRejectTypedPasswordAboveTheBcryptByteLimit() throws Exception {
+        insertUser("psico@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
+        UUID teacherId = insertUser("professor@ifpb.edu.br", "TEACHER", "ACTIVE", null);
+        Map<String, Object> before = storedCredential(teacherId);
+
+        HttpResponse<String> response = post(
+                "/users/" + teacherId + "/password-reset",
+                Map.of("password", "a1" + "x".repeat(71)),
+                accessToken("psico@ifpb.edu.br"));
+
+        assertThat(response.statusCode()).isEqualTo(422);
+        JsonNode problem = objectMapper.readTree(response.body());
+        assertThat(problem.get("title").asText()).isEqualTo("Regra de negócio violada");
+        assertThat(problem.get("detail").asText()).isEqualTo("A senha deve ter no máximo 72 caracteres.");
+        assertThat(storedCredential(teacherId)).isEqualTo(before);
+    }
+
+    @Test
     void shouldRejectInactiveTargetPreservingStatus() throws Exception {
         insertUser("psico@ifpb.edu.br", "PSYCHOPEDAGOGUE", "ACTIVE", "Psicopedagoga");
         UUID teacherId = insertUser("responsavel@email.com", "GUARDIAN", "INACTIVE", null);

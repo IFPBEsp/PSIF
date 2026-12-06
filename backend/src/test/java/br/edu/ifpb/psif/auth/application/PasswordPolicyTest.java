@@ -35,4 +35,34 @@ class PasswordPolicyTest {
     void shouldRejectNullPassword() {
         assertThat(PasswordPolicy.isValid(null)).isFalse();
     }
+
+    @Test
+    void shouldAcceptPasswordAtTheBcryptByteLimit() {
+        String password = "a1" + "x".repeat(72 - 2);
+
+        assertThat(password).hasSize(72);
+        assertThat(PasswordPolicy.isValid(password)).isTrue();
+        assertThatCode(() -> PasswordPolicy.validate(password)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldRejectPasswordAboveTheBcryptByteLimit() {
+        String password = "a1" + "x".repeat(72 - 1);
+
+        assertThat(PasswordPolicy.isValid(password)).isFalse();
+        assertThatThrownBy(() -> PasswordPolicy.validate(password))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("72");
+    }
+
+    @Test
+    void shouldCountUtf8BytesInsteadOfCharacters() {
+        String password = "á1" + "á".repeat(35);
+
+        assertThat(password).hasSizeLessThanOrEqualTo(72);
+        assertThat(PasswordPolicy.isValid(password)).isFalse();
+        assertThatThrownBy(() -> PasswordPolicy.validate(password))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("72");
+    }
 }
