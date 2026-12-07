@@ -10,7 +10,7 @@ const psicopedagoga: AuthenticatedUser = {
   email: "psicopedagoga@ifpb.edu.br",
   role: "PSYCHOPEDAGOGUE",
   status: "ACTIVE",
-  permissions: ["STUDENTS_VIEW", "STUDENTS_MANAGE", "SCHEDULE_VIEW"],
+  permissions: ["STUDENTS_VIEW", "STUDENTS_LIST", "TEACHERS_UPDATE"],
 };
 
 const professor: AuthenticatedUser = {
@@ -19,7 +19,7 @@ const professor: AuthenticatedUser = {
   email: "professor@ifpb.edu.br",
   role: "TEACHER",
   status: "ACTIVE",
-  permissions: ["STUDENTS_VIEW", "SCHEDULE_VIEW"],
+  permissions: ["STUDENTS_LIST", "STUDENTS_VIEW", "CLASSES_VIEW", "CHARACTERISTICS_VIEW"],
 };
 
 const aluno: AuthenticatedUser = {
@@ -28,7 +28,7 @@ const aluno: AuthenticatedUser = {
   email: "aluno@academico.ifpb.edu.br",
   role: "STUDENT",
   status: "ACTIVE",
-  permissions: ["STUDENTS_PROFILE_VIEW", "SCHEDULE_VIEW"],
+  permissions: ["STUDENTS_VIEW"],
 };
 
 const semPermissoes: AuthenticatedUser = {
@@ -36,36 +36,37 @@ const semPermissoes: AuthenticatedUser = {
   name: "Sem Permissoes",
   email: "sem@ifpb.edu.br",
   role: "GUARDIAN",
-  status: "ACTIVE",
+  status: "AWAITING_FIRST_ACCESS",
   permissions: [],
 };
 
 describe("can", () => {
   it("retorna verdadeiro quando o usuário possui a permissão", () => {
-    expect(can(psicopedagoga, "STUDENTS_VIEW")).toBe(true);
-    expect(can(professor, "STUDENTS_VIEW")).toBe(true);
+    expect(can(psicopedagoga, "STUDENTS_LIST")).toBe(true);
+    expect(can(professor, "STUDENTS_LIST")).toBe(true);
+    expect(can(aluno, "STUDENTS_VIEW")).toBe(true);
   });
 
   it("retorna falso quando o usuário não possui a permissão", () => {
-    expect(can(psicopedagoga, "TEACHERS_MANAGE")).toBe(false);
-    expect(can(professor, "STUDENTS_MANAGE")).toBe(false);
-    expect(can(aluno, "STUDENTS_VIEW")).toBe(false);
+    expect(can(psicopedagoga, "TEACHERS_CHANGE_STATUS")).toBe(false);
+    expect(can(professor, "STUDENTS_CREATE")).toBe(false);
+    expect(can(aluno, "STUDENTS_LIST")).toBe(false);
   });
 
   it("retorna falso para lista vazia de permissões", () => {
     expect(can(semPermissoes, "STUDENTS_VIEW")).toBe(false);
-    expect(can(semPermissoes, "SCHEDULE_VIEW")).toBe(false);
+    expect(can(semPermissoes, "TEACHERS_CHANGE_STATUS")).toBe(false);
   });
 });
 
 describe("cannot", () => {
   it("retorna verdadeiro quando o usuário não possui a permissão", () => {
-    expect(cannot(psicopedagoga, "TEACHERS_MANAGE")).toBe(true);
-    expect(cannot(aluno, "STUDENTS_VIEW")).toBe(true);
+    expect(cannot(professor, "STUDENTS_CREATE")).toBe(true);
+    expect(cannot(aluno, "STUDENTS_LIST")).toBe(true);
   });
 
   it("retorna falso quando o usuário possui a permissão", () => {
     expect(cannot(psicopedagoga, "STUDENTS_VIEW")).toBe(false);
-    expect(cannot(professor, "SCHEDULE_VIEW")).toBe(false);
+    expect(cannot(professor, "CLASSES_VIEW")).toBe(false);
   });
 });

@@ -27,7 +27,7 @@ export const navigationGroups: readonly (readonly NavigationItem[])[] = [
       href: "/students",
       icon: "psif-alunos",
       activeIcon: "psif-alunos-ativo",
-      permission: "STUDENTS_VIEW",
+      permission: "STUDENTS_LIST",
     },
     {
       label: "Relatórios",
@@ -41,7 +41,6 @@ export const navigationGroups: readonly (readonly NavigationItem[])[] = [
       label: "Agenda",
       href: "/schedule",
       icon: "psif-calendario",
-      permission: "SCHEDULE_VIEW",
     },
     {
       label: "Notificações",
@@ -52,7 +51,7 @@ export const navigationGroups: readonly (readonly NavigationItem[])[] = [
       label: "Meu perfil",
       href: "/profile",
       icon: "psif-perfil",
-      permission: "STUDENTS_PROFILE_VIEW",
+      permission: "STUDENTS_VIEW",
     },
   ],
 ];
