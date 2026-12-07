@@ -60,7 +60,7 @@ public class UserCredentialController {
         @ApiResponse(responseCode = "200", description = "Senha redefinida; a provisória é exibida uma única vez",
                 content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                         schema = @Schema(implementation = PasswordResetResponse.class))),
-        @ApiResponse(responseCode = "403", description = "Sem a permissão CREDENTIALS_RESET",
+        @ApiResponse(responseCode = "403", description = "Sem a permissão USERS_RESET_PASSWORD",
                 content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                         schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "Usuário não encontrado",
@@ -70,7 +70,7 @@ public class UserCredentialController {
                 content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                         schema = @Schema(implementation = ProblemDetail.class)))
     })
-    @PreAuthorize("hasAuthority('CREDENTIALS_RESET')")
+    @PreAuthorize("hasAuthority('USERS_RESET_PASSWORD')")
     public ResponseEntity<PasswordResetResponse> resetPassword(
             @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
             @PathVariable UUID id,

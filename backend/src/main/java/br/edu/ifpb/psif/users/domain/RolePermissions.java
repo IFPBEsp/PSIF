@@ -7,8 +7,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Catálogo estático de permissões por perfil, derivado da matriz de permissões da seção 10 do
- * índice de PRDs.
+ * Catálogo estático de permissões por perfil, conforme o contrato aprovado.
  * <p>
  * A matriz é contrato de produto: a inclusão ou remoção de uma permissão exige alteração
  * explícita deste mapa e do teste que compara cada perfil ao conjunto esperado. O mapa não é
@@ -38,63 +37,18 @@ public final class RolePermissions {
     private static Map<UserRole, Set<Permission>> buildPermissions() {
         Map<UserRole, Set<Permission>> permissions = new EnumMap<>(UserRole.class);
 
-        permissions.put(UserRole.PSYCHOPEDAGOGUE, immutable(EnumSet.of(
-                Permission.STUDENTS_VIEW,
-                Permission.STUDENTS_MANAGE,
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_HEALTH_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_CHARACTERISTICS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_MANAGE,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_REVIEW,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.TEACHER_NOTES_VIEW,
-                Permission.INFORMATION_RECEIVE,
-                Permission.CLASSES_VIEW,
-                Permission.CLASSES_MANAGE,
-                Permission.COURSES_MANAGE,
-                Permission.TEACHERS_MANAGE,
-                Permission.DIFFICULTIES_MANAGE,
-                Permission.TEAM_MANAGE,
-                Permission.FORMS_MANAGE,
-                Permission.LIBRARY_SEARCH,
-                Permission.CREDENTIALS_RESET)));
+        permissions.put(UserRole.PSYCHOPEDAGOGUE,
+                immutable(EnumSet.allOf(Permission.class)));
 
         permissions.put(UserRole.TEACHER, immutable(EnumSet.of(
+                Permission.STUDENTS_LIST,
                 Permission.STUDENTS_VIEW,
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_CHARACTERISTICS_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_MANAGE,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.ADAPTED_ACTIVITIES_MANAGE,
-                Permission.TEACHER_NOTES_VIEW,
-                Permission.TEACHER_NOTES_CREATE,
-                Permission.CLASSES_VIEW)));
+                Permission.CLASSES_VIEW,
+                Permission.CHARACTERISTICS_VIEW)));
 
-        permissions.put(UserRole.STUDENT, immutable(EnumSet.of(
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_CREATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.INFORMATION_SEND)));
+        permissions.put(UserRole.STUDENT, immutable(EnumSet.of(Permission.STUDENTS_VIEW)));
 
-        permissions.put(UserRole.GUARDIAN, immutable(EnumSet.of(
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_CREATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.INFORMATION_SEND)));
+        permissions.put(UserRole.GUARDIAN, immutable(EnumSet.of(Permission.STUDENTS_VIEW)));
 
         return Collections.unmodifiableMap(permissions);
     }

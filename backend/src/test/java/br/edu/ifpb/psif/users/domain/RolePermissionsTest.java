@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Compara o catálogo de permissões por perfil com a matriz da seção 10 do índice de PRDs.
+ * Compara o catálogo de permissões por perfil com o contrato aprovado.
  * <p>
  * Uma permissão nova só entra no contrato quando este teste e o mapa forem atualizados juntos.
  */
@@ -38,6 +38,44 @@ class RolePermissionsTest {
     }
 
     @Test
+    void shouldContainExactlyThirtyThreePermissions() {
+        assertThat(EnumSet.allOf(Permission.class)).containsExactlyInAnyOrder(
+                Permission.STUDENTS_LIST,
+                Permission.STUDENTS_VIEW,
+                Permission.STUDENTS_CREATE,
+                Permission.STUDENTS_UPDATE,
+                Permission.STUDENTS_CHANGE_STATUS,
+                Permission.STUDENTS_MANAGE_GUARDIANS,
+                Permission.STUDENTS_MANAGE_AUTHORIZATION,
+                Permission.STUDENTS_PRINT_RECORD,
+                Permission.TEACHERS_VIEW,
+                Permission.TEACHERS_CREATE,
+                Permission.TEACHERS_UPDATE,
+                Permission.TEACHERS_CHANGE_STATUS,
+                Permission.COURSES_VIEW,
+                Permission.COURSES_CREATE,
+                Permission.COURSES_UPDATE,
+                Permission.COURSES_CHANGE_STATUS,
+                Permission.DIFFICULTIES_VIEW,
+                Permission.DIFFICULTIES_CREATE,
+                Permission.DIFFICULTIES_UPDATE,
+                Permission.DIFFICULTIES_CHANGE_STATUS,
+                Permission.STAFF_VIEW,
+                Permission.STAFF_CREATE,
+                Permission.STAFF_UPDATE,
+                Permission.STAFF_CHANGE_STATUS,
+                Permission.CLASSES_VIEW,
+                Permission.CLASSES_CREATE,
+                Permission.CLASSES_UPDATE,
+                Permission.CLASSES_CHANGE_STATUS,
+                Permission.CLASS_ASSIGNMENTS_MANAGE,
+                Permission.USERS_RESET_PASSWORD,
+                Permission.CHARACTERISTICS_VIEW,
+                Permission.CHARACTERISTICS_UPDATE,
+                Permission.CHARACTERISTICS_VIEW_HISTORY);
+    }
+
+    @Test
     void shouldReturnEmptySetForNullRole() {
         assertThat(RolePermissions.forRole(null)).isEmpty();
     }
@@ -51,63 +89,17 @@ class RolePermissionsTest {
     private static Map<UserRole, Set<Permission>> expectedMatrix() {
         Map<UserRole, Set<Permission>> matrix = new EnumMap<>(UserRole.class);
 
-        matrix.put(UserRole.PSYCHOPEDAGOGUE, EnumSet.of(
-                Permission.STUDENTS_VIEW,
-                Permission.STUDENTS_MANAGE,
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_HEALTH_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_CHARACTERISTICS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_MANAGE,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_REVIEW,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.TEACHER_NOTES_VIEW,
-                Permission.INFORMATION_RECEIVE,
-                Permission.CLASSES_VIEW,
-                Permission.CLASSES_MANAGE,
-                Permission.COURSES_MANAGE,
-                Permission.TEACHERS_MANAGE,
-                Permission.DIFFICULTIES_MANAGE,
-                Permission.TEAM_MANAGE,
-                Permission.FORMS_MANAGE,
-                Permission.LIBRARY_SEARCH,
-                Permission.CREDENTIALS_RESET));
+        matrix.put(UserRole.PSYCHOPEDAGOGUE, EnumSet.allOf(Permission.class));
 
         matrix.put(UserRole.TEACHER, EnumSet.of(
+                Permission.STUDENTS_LIST,
                 Permission.STUDENTS_VIEW,
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_CHARACTERISTICS_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_MANAGE,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.ADAPTED_ACTIVITIES_MANAGE,
-                Permission.TEACHER_NOTES_VIEW,
-                Permission.TEACHER_NOTES_CREATE,
-                Permission.CLASSES_VIEW));
+                Permission.CLASSES_VIEW,
+                Permission.CHARACTERISTICS_VIEW));
 
-        matrix.put(UserRole.STUDENT, EnumSet.of(
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_CREATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.INFORMATION_SEND));
+        matrix.put(UserRole.STUDENT, EnumSet.of(Permission.STUDENTS_VIEW));
 
-        matrix.put(UserRole.GUARDIAN, EnumSet.of(
-                Permission.STUDENTS_PROFILE_VIEW,
-                Permission.STUDENTS_FOLLOW_UPS_VIEW,
-                Permission.STUDENTS_WEEKLY_PLAN_VIEW,
-                Permission.SCHEDULE_VIEW,
-                Permission.EVENTS_PARTICIPATE,
-                Permission.APPOINTMENT_REQUESTS_CREATE,
-                Permission.ADAPTED_ACTIVITIES_VIEW,
-                Permission.INFORMATION_SEND));
+        matrix.put(UserRole.GUARDIAN, EnumSet.of(Permission.STUDENTS_VIEW));
 
         return matrix;
     }

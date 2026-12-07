@@ -67,7 +67,7 @@ public class SecurityTestController {
      * @return confirmação de execução
      */
     @GetMapping("/test/permission")
-    @PreAuthorize("hasAuthority('STUDENTS_MANAGE')")
+    @PreAuthorize("hasAuthority('STUDENTS_CREATE')")
     public Map<String, Object> permission() {
         permissionInvocations.incrementAndGet();
         return Map.of("invoked", true);
