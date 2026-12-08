@@ -57,6 +57,10 @@ A busca SHALL começar a partir de 2 caracteres, esperar o usuário parar de dig
 - **WHEN** o usuário aperta Esc ou aciona "Limpar busca"
 - **THEN** o campo fica vazio e a lista volta sem o filtro de texto
 
+#### Scenario: Limpar sem busca ativa
+- **WHEN** o campo tem menos de 2 caracteres e o usuário aciona "Limpar busca"
+- **THEN** o campo fica vazio e a lista continua na mesma página, sem pedir nada ao servidor
+
 ### Requirement: Filtros no link
 Os filtros ativos SHALL ficar visíveis, poder ser removidos um a um ou todos de uma vez, e ficar no link para que voltar à lista ou abrir um link copiado mantenha os mesmos filtros.
 

@@ -64,3 +64,24 @@
 - [x] 8.7 Verificar em 360px e 320px: sem rolagem horizontal, cartões, ordenação, folha da confirmação e do Combobox
 - [x] 8.8 Conferir que nada em `shared` cita Cursos (`grep -rniwE "cursos?" frontend/src/shared` sem resultado)
 - [x] 8.9 Rodar de novo `eslint`, `tsc`, `prettier`, `vitest` (63 testes) e `lint_output.py` depois da última correção, sem erro
+
+## 9. Correções da segunda revisão
+
+- [x] 9.1 Extrair as classes de campo para `field-styles.ts` e usar em `input.tsx`, `select.tsx`, `combobox.tsx` e `temporary-password-field.tsx`
+- [x] 9.2 Combobox recebe `ref` e `onBlur` e passa ao botão; tirar o `useId` sem uso (`combobox.tsx`; roteiro no Chrome: Salvar com o Combobox vazio foca o Combobox)
+- [x] 9.3 Folha do celular abre com `autoFocus` em `ResponsiveDialog` e no Combobox (`responsive-dialog.tsx`, `combobox.tsx`; roteiro no Chrome em 360px: confirmação foca Cancelar e Combobox foca a busca)
+- [x] 9.4 ConfirmDialog mostra "Sem conexão" ou "Erro inesperado" quando `onConfirm` lança erro, e limpa o aviso ao confirmar de novo ou reabrir (`confirm-dialog.tsx`; roteiro no Chrome)
+- [x] 9.5 Guarda marca a entrada extra no `history.state` e a remove quando as alterações somem ou o formulário sai da tela sem navegar (`use-unsaved-changes-guard.tsx`; roteiro no Chrome: desfazer, Voltar, Continuar editando, Descartar e Avançar)
+- [x] 9.6 `applyApiError` encontra campos aninhados pelos valores do formulário e ignora chave herdada no `fieldMap` (`apply-api-error.ts`, `use-api-form-submit.ts`; `apply-api-error.test.ts`)
+- [x] 9.7 Telefone tira o código do país só quando o texto não está mascarado (`phone.ts`; `phone.test.ts` e roteiro no Chrome com DDD 55)
+- [x] 9.8 "Limpar busca" e Esc só avisam a lista quando havia busca (`search-input.tsx`; roteiro no Chrome com `?page=1`)
+- [x] 9.9 Mensagem de telefone com os dois formatos numa constante, e mensagem própria para data que não existe (`field-schemas.ts`, `date.ts`; `field-schemas.test.ts`, `date.test.ts` e roteiro no Chrome)
+- [x] 9.10 Atualizar specs e design: cenários novos, decisões da segunda revisão, risco da entrada extra e 401 nas questões em aberto
+
+## 10. Validação da segunda revisão
+
+- [x] 10.1 Rodar `eslint`, `tsc --noEmit` e `prettier --check` no frontend sem erro
+- [x] 10.2 Rodar `vitest run`: 16 arquivos e 73 testes passando
+- [x] 10.3 Rodar `lint_output.py` do design system nos componentes do kit e em `field-styles.ts`: 0 erro e 0 aviso
+- [x] 10.4 Verificar em Chrome headless pelo protocolo de depuração, com página temporária já apagada: 22 checagens passando, no computador e em 360px
+- [x] 10.5 Rodar `openspec validate criar-kit-lista-formulario --strict` sem erro

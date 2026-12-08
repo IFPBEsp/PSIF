@@ -107,6 +107,51 @@ No aviso do formulário, 401, 403 e 404 usam as mensagens da T26. O texto do ser
 #### Título centralizado em folha e diálogo
 O título de folha e de diálogo fica centralizado, como pede a §4.3 do design system. O design aprovado no Claude mostrava o título à esquerda; vale o design system.
 
+### Ajustes da segunda revisão
+
+As decisões abaixo saíram da segunda revisão, que conferiu o kit contra a #46, as specs e o código.
+
+#### Entrada extra do histórico marcada no `history.state`
+O guarda marca a entrada que cria com uma chave no `history.state` e decide pela marca se está nela: para sair com `router.replace`, para voltar duas entradas e para não criar outra. Quando o formulário deixa de ter alterações ou sai da tela sem navegar, o guarda remove a entrada com `history.back()`, mas só se a entrada atual ainda tem a marca e nenhuma saída está em andamento. A remoção espera um ciclo, e o guarda a cancela se voltar a vigiar logo em seguida.
+- Racional: com uma `ref`, a entrada ficava para trás quando o usuário desfazia a alteração ou o formulário sumia, e o Voltar seguinte não saía da página. A marca vale também depois de um Voltar, quando a `ref` já não corresponde ao histórico.
+- Alternativa rejeitada: remover a entrada na hora, sem esperar. No modo estrito do React, a montagem dupla removia e criava a entrada em sequência, e o `popstate` da remoção abria a confirmação sem motivo.
+
+#### Erros de campo aninhados
+`applyApiError` recebe os valores do formulário e procura o caminho do campo do servidor neles, trocando `[0]` por `.0`. O `fieldMap` só vale para chaves próprias.
+- Racional: a lista de campos vinha só do primeiro nível, e erro em `contacts[0].phone` caía no aviso geral. Sem a checagem de chave própria, um campo chamado `toString` casava com o protótipo do objeto.
+- Alternativa rejeitada: exigir `fieldMap` para todo campo aninhado. Cada tela repetiria o caminho que já está nos valores.
+
+#### Falha lançada na confirmação vira aviso
+Quando `onConfirm` lança erro, a confirmação continua aberta e mostra "Sem conexão" ou "Erro inesperado", conforme `navigator.onLine`. O aviso some ao confirmar de novo ou ao reabrir. A prop `error` da tela tem prioridade.
+- Racional: o erro era engolido e a confirmação ficava aberta sem dizer o que aconteceu (RG-24).
+- Alternativa rejeitada: deixar a tela tratar a exceção. Cada tela repetiria o mesmo `try`.
+
+#### Foco ao abrir a folha
+A folha do celular abre com `autoFocus` do vaul, em `ResponsiveDialog` e no Combobox. A confirmação destrutiva leva o foco ao botão de manter e o Combobox, à busca.
+- Racional: sem `autoFocus`, o vaul cancela o foco de abertura, o foco ficava atrás da folha e a confirmação destrutiva não focava o botão de manter no celular.
+- Alternativa rejeitada: o Combobox usar `ResponsiveDialog` no celular. No computador ele abre em `Popover`, e a folha dele não tem descrição visível nem rodapé.
+
+#### Combobox ligado ao formulário
+O Combobox recebe `ref` e `onBlur` e os passa ao botão que o abre.
+- Racional: sem `ref`, o React Hook Form não levava o foco ao Combobox com erro, e sem `onBlur` o campo não ficava marcado como tocado.
+
+#### Estilo de campo em um lugar só
+`field-styles.ts` guarda as classes da superfície do campo, do foco, do erro, do texto e do estado bloqueado. `Input`, `SelectTrigger`, o botão do Combobox e o contêiner da senha provisória usam as mesmas constantes.
+- Racional: as quatro peças repetiam a mesma lista de classes, e uma mudança de foco ou de erro precisava ser feita em quatro lugares.
+- Alternativa rejeitada: o Combobox e a senha provisória usarem o `Input` por dentro. São botão e contêiner, não campo de texto.
+
+#### Telefone com DDD 55
+O código do país só é retirado quando o texto não começa com o parêntese da máscara, ou seja, quando é colado ou digitado sem máscara.
+- Racional: com o campo completo em "(55) 99999-1111", um dígito a mais virava 12 dígitos começando por 55, e o número perdia o DDD.
+
+#### Limpar busca sem busca ativa
+"Limpar busca" e Esc só avisam a lista quando havia busca no link ou a caminho dele.
+- Racional: limpar 1 caractere, que nunca virou busca, voltava a lista para a primeira página.
+
+#### Mensagens de data e telefone
+A data tem duas mensagens: formato errado e data que não existe. O telefone cita os dois formatos da RG-18, celular e fixo, numa constante só para os dois schemas.
+- Racional: "31/04/2026" está no formato certo, e a mensagem de formato não dizia o que corrigir. O telefone aceitava fixo, mas a mensagem só citava celular.
+
 ## Risks / Trade-offs
 
 - [Guarda de navegação depende de clique em `<a>` e do histórico] Mitigação: `requestNavigation` para navegação feita por código, e o teste de `isGuardedNavigation` cobre clique com tecla modificadora, link que abre fora ou baixa arquivo, âncora e mesma página.
@@ -114,6 +159,7 @@ O título de folha e de diálogo fica centralizado, como pede a §4.3 do design 
 - [Kit sem tela real antes da #45] Mitigação: testes das funções puras e verificação visual no design do Claude; a T20 valida a integração quando o endpoint entrar.
 - [Diálogos, Combobox e teclado verificados só em Chrome headless] Mitigação: o roteiro automatizado cobriu teclado, 360px e 320px; a T20 repete a verificação em tela real quando a #45 entrar.
 - [Next.js 16.4.2 tem vulnerabilidade conhecida e o `next build` para na primeira execução com aviso] Mitigação: a segunda execução conclui; a atualização do Next fica fora da #46 e é decisão do time.
+- [A entrada extra do guarda fica no histórico quando a tela sai por `router.push` direto ou por `allowNavigation()` sem `href`] Mitigação: a seção 10 de `docs/frontend/architecture-and-stack.md` manda usar `requestNavigation` e `allowNavigation(href)`, que saem com `router.replace`.
 - [Duas cargas de `useQueryStates` com conversão de tipo] Mitigação: a conversão fica dentro de `useListParams` e a tela recebe tipos inferidos dos parsers.
 
 ## Open Questions
@@ -121,3 +167,4 @@ O título de folha e de diálogo fica centralizado, como pede a §4.3 do design 
 - Paginação: a versão com números não foi aprovada. Fica Anterior e Próxima até alguém propor outra forma.
 - Tamanho dos chips de "Filtros ativos": seguem com 44px; reduzir como as pílulas de filtro fica a decidir.
 - Nome da ordenação na URL (`sort=nome,asc` ou `sortBy` e `direction`): segue o padrão que o endpoint da #45 adotar.
+- 401 no formulário: hoje mostra "Sua sessão foi encerrada. Entre de novo para continuar." no aviso. A seção 11 de `docs/frontend/architecture-and-stack.md` pede limpar a sessão e ir para o login. Quando a autenticação entrar (#47 e T01), decidir se `useApiFormSubmit` redireciona em vez de mostrar o aviso.

@@ -25,6 +25,14 @@ Enquanto a ação confirmada roda, a confirmação SHALL mostrar o andamento e b
 - **WHEN** o servidor recusa a ação por uma regra de negócio
 - **THEN** a confirmação continua aberta e mostra a mensagem do servidor
 
+#### Scenario: Sem conexão ou erro inesperado
+- **WHEN** a ação confirmada falha sem resposta do servidor
+- **THEN** a confirmação continua aberta e mostra "Sem conexão com a internet. O que você digitou não foi perdido." ou "Algo deu errado. Tente de novo em alguns minutos.", conforme a conexão
+
+#### Scenario: Abrir de novo depois da falha
+- **WHEN** o usuário fecha a confirmação que mostrou a falha e a abre de novo
+- **THEN** a confirmação abre sem o aviso anterior
+
 #### Scenario: Sucesso
 - **WHEN** a ação termina com sucesso
 - **THEN** a confirmação fecha
@@ -35,6 +43,10 @@ A confirmação SHALL abrir em diálogo no computador e em folha no celular, pre
 #### Scenario: Celular
 - **WHEN** a confirmação abre em tela estreita
 - **THEN** aparece como folha presa à parte de baixo, com o título centralizado e os botões na largura toda
+
+#### Scenario: Foco na folha
+- **WHEN** a confirmação destrutiva abre em folha no celular
+- **THEN** o foco vai para o botão de manter, dentro da folha
 
 #### Scenario: Fechar com Esc
 - **WHEN** o usuário aperta Esc sem ação em andamento

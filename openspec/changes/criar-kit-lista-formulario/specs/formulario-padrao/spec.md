@@ -5,7 +5,7 @@ O formulário SHALL validar os campos antes de enviar, mostrar a mensagem de err
 
 #### Scenario: Campo inválido
 - **WHEN** o usuário tenta salvar com o telefone "(83) 9999"
-- **THEN** o formulário não envia e mostra "Informe o telefone no formato (00) 00000-0000." abaixo do campo
+- **THEN** o formulário não envia e mostra "Informe o telefone com DDD, no formato (00) 00000-0000 ou (00) 0000-0000." abaixo do campo
 
 ### Requirement: Foco no campo
 O campo focado SHALL marcar o campo inteiro, incluindo ícone e botões de dentro, e MUST usar a cor de erro quando o campo está inválido. Vale para clique e teclado.
@@ -24,6 +24,10 @@ Quando o servidor recusa o envio com erros de campo, o formulário SHALL mostrar
 #### Scenario: Erro de um campo conhecido
 - **WHEN** o servidor responde que já existe um registro com o nome informado
 - **THEN** a mensagem aparece abaixo do campo Nome e o foco vai para ele
+
+#### Scenario: Erro de um campo dentro de grupo ou lista
+- **WHEN** o servidor responde com erro em um campo aninhado, como `contacts[0].phone` ou `address.city`
+- **THEN** a mensagem aparece abaixo do campo correspondente, como o telefone do primeiro contato
 
 #### Scenario: Erro sem campo correspondente
 - **WHEN** o servidor responde com um erro de um campo que o formulário não tem
@@ -79,6 +83,10 @@ Sair de um formulário com alterações não salvas SHALL pedir confirmação, s
 - **WHEN** o usuário saiu do formulário, por "Descartar alterações" ou depois de salvar, e aciona Voltar na tela seguinte
 - **THEN** volta ao formulário com um Voltar só, e o Voltar seguinte sai dele
 
+#### Scenario: Voltar depois de desfazer as alterações
+- **WHEN** o usuário alterou um campo, desfez a alteração e aciona Voltar do navegador
+- **THEN** sai do formulário com um Voltar só, sem confirmação
+
 ### Requirement: Data, horário e telefone
 Os campos de data, horário e telefone SHALL aplicar a máscara enquanto o usuário digita e aceitar só valores válidos: data dd/mm/aaaa, horário de 24 horas, celular (00) 00000-0000 e fixo (00) 0000-0000. Datas e horários exibidos MUST seguir o horário de Brasília.
 
@@ -86,13 +94,21 @@ Os campos de data, horário e telefone SHALL aplicar a máscara enquanto o usuá
 - **WHEN** o usuário digita "12032026" no campo de data
 - **THEN** o campo mostra "12/03/2026"
 
+#### Scenario: Data incompleta
+- **WHEN** o usuário informa "1/1/2026"
+- **THEN** o formulário mostra "Informe a data no formato dd/mm/aaaa."
+
 #### Scenario: Data inexistente
-- **WHEN** o usuário informa "31/02/2026"
-- **THEN** o formulário indica que a data é inválida
+- **WHEN** o usuário informa "31/04/2026"
+- **THEN** o formulário mostra "Esta data não existe. Confira o dia e o mês."
 
 #### Scenario: Telefone colado com código do país
 - **WHEN** o usuário cola "+55 (83) 99999-8888" no campo de telefone
 - **THEN** o campo mostra "(83) 99999-8888"
+
+#### Scenario: Dígito a mais em telefone com DDD 55
+- **WHEN** o campo já mostra "(55) 99999-1111" e o usuário digita mais um dígito
+- **THEN** o campo continua "(55) 99999-1111"
 
 #### Scenario: Telefone fixo
 - **WHEN** o usuário digita 10 dígitos no campo de telefone
@@ -136,6 +152,14 @@ O Combobox SHALL filtrar as opções enquanto o usuário digita, ignorando maiú
 - **WHEN** duas opções têm o mesmo nome
 - **THEN** as setas destacam uma de cada vez e Enter escolhe a destacada
 
+#### Scenario: Abrir a folha no celular
+- **WHEN** o usuário abre o Combobox no celular
+- **THEN** a folha abre com o foco na busca
+
 #### Scenario: Fechar a folha no celular
 - **WHEN** o usuário fecha a folha do Combobox no celular
 - **THEN** o foco volta para o campo
+
+#### Scenario: Combobox obrigatório vazio
+- **WHEN** o usuário tenta salvar com um Combobox obrigatório sem valor
+- **THEN** o foco vai para o Combobox e a mensagem de erro aparece abaixo dele
