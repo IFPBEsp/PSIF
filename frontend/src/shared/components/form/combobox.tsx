@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type Ref } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import {
@@ -18,6 +18,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/shared/components/ui/drawer";
+import {
+  fieldDisabledClassName,
+  fieldInvalidClassName,
+  fieldSurfaceClassName,
+  fieldTextClassName,
+} from "@/shared/components/ui/field-styles";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { useIsMobile } from "@/shared/hooks/use-mobile";
 import { useReturnFocus } from "@/shared/hooks/use-return-focus";
@@ -35,6 +41,8 @@ type ComboboxProps = Readonly<{
   options: readonly ComboboxOption[];
   value: string | null;
   onChange: (value: string | null) => void;
+  onBlur?: () => void;
+  ref?: Ref<HTMLButtonElement>;
   placeholder?: string;
   searchPlaceholder?: string;
   emptyMessage?: string;
@@ -52,6 +60,8 @@ export function Combobox({
   options,
   value,
   onChange,
+  onBlur,
+  ref,
   placeholder = "Selecione",
   searchPlaceholder = "Pesquisar",
   emptyMessage = "Nenhuma opção encontrada.",
@@ -64,7 +74,6 @@ export function Combobox({
 }: ComboboxProps) {
   const isMobile = useIsMobile();
   const { rememberFocus, restoreFocus } = useReturnFocus();
-  const valueId = useId();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -92,6 +101,7 @@ export function Combobox({
 
   const trigger = (
     <button
+      ref={ref}
       id={id}
       type="button"
       role="combobox"
@@ -103,15 +113,17 @@ export function Combobox({
       aria-describedby={ariaDescribedBy}
       aria-label={`${label}, ${displayValue ?? placeholder}`}
       onClick={isMobile ? () => changeOpen(true) : undefined}
+      onBlur={onBlur}
       className={cn(
-        "border-input bg-card text-h3 text-primary flex min-h-(--control-min) w-full items-center justify-between gap-2 rounded-lg border px-4 py-3 text-left font-medium",
-        "outline-none transition-[background-color,border-color,box-shadow] duration-(--dur-fast) focus-within:border-primary focus-within:ring-1 focus-within:ring-inset focus-within:ring-primary aria-invalid:focus-within:ring-destructive",
-        "aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-(--o-disabled)",
+        fieldSurfaceClassName,
+        fieldTextClassName,
+        fieldDisabledClassName,
+        fieldInvalidClassName,
+        "flex min-h-(--control-min) w-full items-center justify-between gap-2 text-left",
         className,
       )}
     >
       <span
-        id={valueId}
         className={cn("min-w-0 truncate", !displayValue && "text-small text-ink-700 font-normal")}
       >
         {displayValue ?? placeholder}
@@ -171,7 +183,7 @@ export function Combobox({
     return (
       <>
         {trigger}
-        <Drawer open={open} onOpenChange={changeOpen}>
+        <Drawer open={open} onOpenChange={changeOpen} autoFocus>
           <DrawerContent onOpenAutoFocus={rememberFocus} onCloseAutoFocus={restoreFocus}>
             <DrawerHeader>
               <DrawerTitle>{label}</DrawerTitle>

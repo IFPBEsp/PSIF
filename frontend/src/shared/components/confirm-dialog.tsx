@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { FormAlert } from "@/shared/components/form/form-alert";
 import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
 import { Button } from "@/shared/components/ui/button";
+import { OFFLINE_MESSAGE, UNEXPECTED_MESSAGE } from "@/shared/lib/forms/submit-error-message";
 
 type ConfirmDialogProps = Readonly<{
   open: boolean;
@@ -33,10 +34,21 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
   const isDanger = tone === "danger";
+
+  if (open !== wasOpen) {
+    setWasOpen(open);
+
+    if (open) {
+      setFailure(null);
+    }
+  }
 
   async function handleConfirm() {
     setPending(true);
+    setFailure(null);
 
     try {
       const confirmed = await onConfirm();
@@ -45,7 +57,7 @@ export function ConfirmDialog({
         onOpenChange(false);
       }
     } catch {
-      return;
+      setFailure(navigator.onLine ? UNEXPECTED_MESSAGE : OFFLINE_MESSAGE);
     } finally {
       setPending(false);
     }
@@ -111,7 +123,7 @@ export function ConfirmDialog({
         )
       }
     >
-      <FormAlert message={error} />
+      <FormAlert message={error || failure} />
     </ResponsiveDialog>
   );
 }

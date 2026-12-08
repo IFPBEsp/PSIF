@@ -64,7 +64,7 @@ export function ResponsiveDialog({
 
   if (isMobile) {
     return (
-      <Drawer open={open} onOpenChange={handleOpenChange} dismissible={dismissible}>
+      <Drawer open={open} onOpenChange={handleOpenChange} dismissible={dismissible} autoFocus>
         <DrawerContent
           role={role}
           onOpenAutoFocus={handleOpenAutoFocus}
