@@ -3,25 +3,25 @@
 ## Resumo
 
 - **Produto:** PSIF / Inclusion of Diversity, um sistema web de apoio ao atendimento psicopedagógico do IFPB Campus Esperança. Tem quatro perfis: Psicopedagoga, Professor, Aluno e Responsável. O principal diferencial é a agenda de reuniões e atendimentos.
-- **Fase atual:** a **Fundação técnica está concluída** e os **PRDs da fase 1 estão validados**. A **implementação das telas da fase 1 ainda não começou**: o único item em andamento é a definição de contratos e do modelo de dados (#43).
-- **Ainda não existe nenhuma tela de negócio funcionando.** O que roda hoje é a infraestrutura: backend, frontend e BFF, Docker, Caddy, healthchecks, layout base e design system.
+- **Fase atual:** a **Fundação técnica está concluída** e a **fase 1 está em implementação**. Estão prontos o modelo de dados (#43), a autenticação (#44), o kit de lista e formulário (#46) e a casca autenticada (#47). Está em andamento o padrão de cadastro no backend (#45).
+- **Ainda não existe nenhuma tela de cadastro funcionando.** A primeira será a T20 Cursos (#71), que depende da #45.
 
 | Coluna do board | Itens | Pontos* |
 | --- | --- | --- |
-| Closed | 19 | 73 |
-| In Progress | 1 | 5 |
+| Closed | 24 | 102 |
+| In Progress | 2 | 10 |
 | Todo | 2 (épicos) | – |
-| Backlog | 22 | 109 |
+| Backlog | 18 | 81 |
 | Open, Code Review, Blocked | 0 | 0 |
-| **Total** | **44** | **187** |
+| **Total** | **46** | **193** |
 
-\* Pontos tirados do rótulo numérico de cada issue (2, 3, 5 ou 8). Épicos não têm pontos. Pela soma de pontos, **cerca de 39% do que está no board foi concluído**.
+\* Pontos tirados do rótulo numérico de cada issue (2, 3, 5 ou 8). Épicos não têm pontos. Pela soma de pontos, **cerca de 53% do que está no board foi concluído**.
 
 ---
 
 ## 1. O que foi feito no repositório
 
-Linha do tempo do repositório, de 19/09 a 25/11/2026: 142 commits e PRs de #3 a #65.
+Linha do tempo do repositório, de 19/09 a 08/12/2026: 252 commits e PRs de #3 a #72.
 
 ### Setembro: início e documentação
 - O repositório foi criado com templates de issue, documentação inicial, arquitetura de backend e frontend, `docker.md` e a convenção de Conventional Commits.
@@ -45,14 +45,21 @@ Linha do tempo do repositório, de 19/09 a 25/11/2026: 142 commits e PRs de #3 a
 - **pnpm (#41):** passou a ser o único gerenciador de pacotes do frontend (Corepack e cache no build).
 - **Validação dos PRDs da fase 1 (#23):** ajustes em T01, T05 e T11 depois da revisão.
 
+### Dezembro: bases técnicas da fase 1
+- **Modelo de dados da fase 1 (#43):** 12 tabelas (usuário, curso, turma, professor, aluno, responsável, dificuldade e vínculos), seed de dev e contratos de listagem e de identidade.
+- **Autenticação (#44):** login com JWT e refresh token em cookies httpOnly pelo BFF, sessão com expiração por inatividade, catálogo de permissões por perfil e visibilidade de alunos. O acesso é feito pelo login de dev até a tela de login (#52) ficar pronta.
+- **Kit de lista e formulário (#46):** lista paginada com busca, filtros e estado na URL, e formulário com React Hook Form, Zod e erros do `ProblemDetail` por campo.
+- **Casca autenticada (#47):** menu montado pelo perfil, bloqueio de rota e as telas de estado do sistema da T26.
+- **Docker de dev (#67):** Compose Watch no ambiente de dev, com o frontend subindo sem erro.
+
 ### O que ainda não existe no código
-- Nenhum domínio de negócio no backend: só `shared/config` e `shared/error`. O changelog do Liquibase existe, mas ainda não tem tabelas de negócio.
-- No frontend não há features de negócio, só o layout e a página de perfil. O client gerado ainda está vazio, porque só tem o arquivo de índice dos schemas.
-- Ainda não há autenticação, autorização, storage no MinIO nem notificações.
+- Nenhum cadastro de negócio: o backend tem só `auth`, `users`, `students` (visibilidade) e `shared`. O primeiro endpoint de cadastro, o de Cursos, está na #45.
+- No frontend não há telas de cadastro, só a casca, o kit e as telas de estado. A tela de login real fica na #52.
+- Ainda não há storage no MinIO nem notificações.
 
 ---
 
-## 2. Board: o que já foi feito (Closed, 19 itens)
+## 2. Board: o que já foi feito (Closed, 24 itens)
 
 | # | Item | Pts | Responsável | Fechada em |
 | --- | --- | --- | --- | --- |
@@ -75,50 +82,52 @@ Linha do tempo do repositório, de 19/09 a 25/11/2026: 142 commits e PRs de #3 a
 | 23 | Validar os PRDs da fase 1 (Base) | 8 | euAllanDev | 24/11 |
 | 29 | Criar skill de design system do PSIF | 8 | Brunafern | 03/11 |
 | 41 | Padronizar o frontend para usar somente pnpm | 3 | JoseArthurAlmeida | 24/11 |
+| 43 | Definir contratos e modelo de dados da fase 1 | 5 | Dario-Arthur | 02/12 |
+| 44 | Implementar identidade, sessão e autorização | 8 | JoseArthurAlmeida | 08/12 |
+| 46 | Criar kit de lista e formulário no frontend | 8 | Brunafern | 08/12 |
+| 47 | Criar casca autenticada e estados do sistema (T26) | 5 | MeloWillian | 08/12 |
+| 67 | Corrigir subida do frontend no ambiente de dev com Docker | 3 | jefter-dev | 08/12 |
 
 ---
 
 ## 3. Board: em andamento
 
-### In Progress (1)
+### In Progress (2)
 | # | Item | Pts | Responsável | Épico |
 | --- | --- | --- | --- | --- |
-| 43 | Definir contratos e modelo de dados da fase 1 | 5 | Dario-Arthur | #42 Fase 1 |
+| 24 | Validar os PRDs da fase 2 (Agenda) | 5 | Brunafern | #22 Validação dos PRDs |
+| 45 | Criar padrão de cadastro no backend, com Cursos | 5 | Dario-Arthur | #42 Fase 1 |
 
 ### Todo (2 épicos)
 | # | Épico | Progresso |
 | --- | --- | --- |
-| 22 | Épico: Validação dos PRDs | 1/5 sub-issues (só a fase 1 validada) |
-| 42 | Épico: Fase 1, telas base | 0/19 sub-issues |
+| 22 | Épico: Validação dos PRDs | 1/5 sub-issues (fase 1 validada, fase 2 em andamento) |
+| 42 | Épico: Fase 1, telas base | 4/20 sub-issues |
 
 ---
 
-## 4. Board: o que ficou para depois (Backlog, 22 itens)
+## 4. Board: o que ficou para depois (Backlog, 18 itens)
 
 Nenhum item do backlog tem responsável.
 
-### 4.1 Validação dos PRDs restantes (épico #22), 15 pts
+### 4.1 Validação dos PRDs restantes (épico #22), 10 pts
 | # | Item | Pts |
 | --- | --- | --- |
-| 24 | Validar os PRDs da fase 2 (Agenda) | 5 |
 | 25 | Validar os PRDs da fase 3 (Acompanhamento) | 5 |
 | 26 | Validar o PRD da fase 4 (Comunicação) | 2 |
 | 27 | Validar os PRDs da fase 5 (Complementos) | 3 |
 
-### 4.2 Fase 1, telas base (épico #42), 94 pts no backlog
+### 4.2 Fase 1, telas base (épico #42), 71 pts no backlog
 
 **Bases técnicas da fase 1**
 | # | Item | Pts |
 | --- | --- | --- |
-| 44 | Implementar identidade, sessão e autorização | 8 |
-| 45 | Criar padrão de cadastro no backend, com Cursos (T20) | 5 |
-| 46 | Criar kit de lista e formulário no frontend, com Cursos (T20) | 8 |
-| 47 | Criar casca autenticada e estados do sistema (T26) | 5 |
 | 48 | Criar base de arquivos: foto e anexos | 5 |
 
 **Telas**
 | # | Item | Pts |
 | --- | --- | --- |
+| 71 | T20 Cursos | 3 |
 | 49 | T22 Dificuldades | 3 |
 | 50 | T19 Turmas | 5 |
 | 51 | T21 Professores | 5 |
@@ -133,7 +142,7 @@ Nenhum item do backlog tem responsável.
 | 60 | T11 Características e orientações | 5 |
 | 61 | T02 Início | 3 |
 
-Contando o #43, que está em andamento, o épico da fase 1 soma **99 pontos**, com **0 concluídos**.
+Contando as issues fechadas e o #45, que está em andamento, o épico da fase 1 soma **102 pontos**, com **26 concluídos**.
 
 ---
 
@@ -143,8 +152,8 @@ Todas as fases dos PRDs (`docs/prds/prd-indice.md`, seção 9) estão no board p
 
 | Fase | Foco | Telas | Validação (épico #22) | Implementação |
 | --- | --- | --- | --- | --- |
-| 1 | Base | T01, T02, T03, T04, T05 (termos), T06, T07, T08, T11, T19, T20, T21, T22, T23, T26 | #23, Closed | Épico #42 (19 issues) |
-| 2 | Agenda | T13 Agenda, T14 Evento, T15 Pedidos de agendamento | #24, Backlog | – |
+| 1 | Base | T01, T02, T03, T04, T05 (termos), T06, T07, T08, T11, T19, T20, T21, T22, T23, T26 | #23, Closed | Épico #42 (20 issues) |
+| 2 | Agenda | T13 Agenda, T14 Evento, T15 Pedidos de agendamento | #24, In Progress | – |
 | 3 | Acompanhamento | T09 Dados de saúde, T10 Acompanhamentos, T12 Planejamento semanal, T16 Atividades adaptadas, T17 Observações dos professores | #25, Backlog | – |
 | 4 | Comunicação | T18 Informações para a psicopedagoga | #26, Backlog | – |
 | 5 | Complementos | T05 Ajuda, T24 Formulários, T25 Busca no acervo, recuperação de senha por e-mail (T01) | #27, Backlog | – |
@@ -153,4 +162,4 @@ Todas as fases dos PRDs (`docs/prds/prd-indice.md`, seção 9) estão no board p
 
 ## 6. Observações
 
-- O épico **#4 Fundação** está fechado com 14/14 sub-issues. O **#2 (SDD)**, o **#21 (PRDs)** e o **#29 (design system)** não pertencem a nenhum épico.
+- O épico **#4 Fundação** está fechado com 14/14 sub-issues. O **#2 (SDD)**, o **#21 (PRDs)**, o **#29 (design system)** e o **#67 (correção do Docker de dev)** não pertencem a nenhum épico.
