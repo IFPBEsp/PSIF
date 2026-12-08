@@ -8,6 +8,7 @@
 
 export * from './devLoginRequest';
 export * from './devUserResponse';
+export * from './guardianStudentResponse';
 export * from './loginRequest';
 export * from './passwordResetRequest';
 export * from './passwordResetResponse';

@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import br.edu.ifpb.psif.students.domain.GuardianStudent;
 import br.edu.ifpb.psif.students.domain.StudentPage;
 import br.edu.ifpb.psif.students.domain.StudentScope;
 import br.edu.ifpb.psif.students.domain.StudentSummary;
@@ -26,6 +27,18 @@ public class StudentVisibilityRepository {
             SELECT s.id, u.name, u.email, s.status
             FROM students s
             JOIN users u ON u.id = s.user_id
+            """;
+
+    private static final String SELECT_GUARDIAN_STUDENT = """
+            SELECT s.id, u.name,
+                CASE WHEN sc.id IS NULL THEN NULL
+                     ELSE sc.grade || 'º ' || c.code || ' ' || sc.school_year END AS class_name
+            FROM students s
+            JOIN users u ON u.id = s.user_id
+            LEFT JOIN student_class_enrollments sce
+                ON sce.student_id = s.id AND sce.ended_at IS NULL
+            LEFT JOIN school_classes sc ON sc.id = sce.school_class_id
+            LEFT JOIN courses c ON c.id = sc.course_id
             """;
 
     private static final String TEACHER_PREDICATE = """
@@ -128,6 +141,24 @@ public class StudentVisibilityRepository {
                 parameters.toArray());
 
         return new StudentPage(items, total == null ? 0 : total);
+    }
+
+    /**
+     * Lista os alunos do responsável no escopo {@code GUARDIAN}, com a turma atual.
+     *
+     * @param guardianUserId conta do responsável
+     * @return os alunos ordenados por nome
+     */
+    public List<GuardianStudent> findGuardianStudents(UUID guardianUserId) {
+        Filter filter = filter(StudentScope.GUARDIAN, guardianUserId);
+
+        return jdbcTemplate.query(
+                SELECT_GUARDIAN_STUDENT + "WHERE " + filter.sql() + " ORDER BY u.name, s.id",
+                (resultSet, rowNumber) -> new GuardianStudent(
+                        resultSet.getObject("id", UUID.class),
+                        resultSet.getString("name"),
+                        resultSet.getString("class_name")),
+                filter.parameters().toArray());
     }
 
     private Filter filter(StudentScope scope, UUID userId) {

@@ -1,15 +1,19 @@
 package br.edu.ifpb.psif.students.application;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import br.edu.ifpb.psif.shared.error.ForbiddenException;
 import br.edu.ifpb.psif.shared.error.ResourceNotFoundException;
+import br.edu.ifpb.psif.students.domain.GuardianStudent;
 import br.edu.ifpb.psif.students.domain.StudentPage;
 import br.edu.ifpb.psif.students.domain.StudentScope;
 import br.edu.ifpb.psif.students.domain.StudentSummary;
 import br.edu.ifpb.psif.students.infrastructure.StudentVisibilityRepository;
 import br.edu.ifpb.psif.users.domain.User;
+import br.edu.ifpb.psif.users.domain.UserRole;
 
 /**
  * Aplica a política de visibilidade de alunos ao perfil da sessão.
@@ -21,6 +25,8 @@ import br.edu.ifpb.psif.users.domain.User;
 public class StudentVisibilityService {
 
     private static final String NOT_FOUND_DETAIL = "Aluno não encontrado.";
+
+    private static final String GUARDIAN_ONLY_DETAIL = "Apenas o responsável pode listar os seus alunos.";
 
     private static final int MAX_PAGE_SIZE = 100;
 
@@ -91,5 +97,20 @@ public class StudentVisibilityService {
     public StudentSummary open(User user, UUID studentId) {
         return repository.findVisible(user.getId(), scopeFor(user), studentId)
                 .orElseThrow(() -> new ResourceNotFoundException(NOT_FOUND_DETAIL));
+    }
+
+    /**
+     * Lista os alunos do responsável, sem paginação, no mesmo escopo da visibilidade.
+     *
+     * @param user conta da sessão
+     * @return os alunos ativos com acesso permitido, ordenados por nome
+     * @throws ForbiddenException quando a conta não é de responsável
+     */
+    public List<GuardianStudent> listGuardianStudents(User user) {
+        if (user.getRole() != UserRole.GUARDIAN) {
+            throw new ForbiddenException(GUARDIAN_ONLY_DETAIL);
+        }
+
+        return repository.findGuardianStudents(user.getId());
     }
 }
