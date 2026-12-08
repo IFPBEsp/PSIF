@@ -4,6 +4,12 @@ import * as React from "react";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 
+import {
+  fieldDisabledClassName,
+  fieldInvalidClassName,
+  fieldSurfaceClassName,
+  fieldTextClassName,
+} from "@/shared/components/ui/field-styles";
 import { cn } from "@/shared/lib/cn";
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -31,7 +37,11 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-4 py-3 text-h3 font-medium text-primary whitespace-nowrap outline-none transition-[background-color,border-color,box-shadow] duration-(--dur-fast) focus-within:border-primary focus-within:ring-1 focus-within:ring-inset focus-within:ring-primary aria-invalid:focus-within:ring-destructive disabled:cursor-not-allowed disabled:opacity-(--o-disabled) aria-invalid:border-destructive data-[placeholder]:text-small data-[placeholder]:font-normal data-[placeholder]:text-ink-700 data-[size=default]:min-h-(--control-min) data-[size=sm]:min-h-(--target-min) *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--ic-md) [&_svg:not([class*='text-'])]:text-ink-700",
+        fieldSurfaceClassName,
+        fieldTextClassName,
+        fieldDisabledClassName,
+        fieldInvalidClassName,
+        "flex w-full items-center justify-between gap-2 whitespace-nowrap data-[placeholder]:text-small data-[placeholder]:font-normal data-[placeholder]:text-ink-700 data-[size=default]:min-h-(--control-min) data-[size=sm]:min-h-(--target-min) *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--ic-md) [&_svg:not([class*='text-'])]:text-ink-700",
         className,
       )}
       {...props}

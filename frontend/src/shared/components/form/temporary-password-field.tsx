@@ -4,6 +4,10 @@ import { useState, type ComponentProps } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
+import {
+  fieldGroupInvalidClassName,
+  fieldSurfaceClassName,
+} from "@/shared/components/ui/field-styles";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/cn";
 import { generateTemporaryPassword } from "@/shared/utils/temporary-password";
@@ -31,7 +35,13 @@ export function TemporaryPasswordField({
 
   return (
     <div className="flex flex-col gap-2 md:flex-row md:items-start">
-      <div className="border-input bg-card focus-within:border-primary focus-within:ring-primary has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive relative flex min-h-(--control-min) min-w-0 flex-1 rounded-lg border transition-[border-color,box-shadow] duration-(--dur-fast) focus-within:ring-1 focus-within:ring-inset">
+      <div
+        className={cn(
+          fieldSurfaceClassName,
+          fieldGroupInvalidClassName,
+          "relative flex min-h-(--control-min) min-w-0 flex-1",
+        )}
+      >
         <Icon
           name="psif-cadeado"
           size="md"
