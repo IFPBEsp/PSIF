@@ -148,7 +148,7 @@ Valem para todas as telas. Os PRDs de tela citam estas regras pelo identificador
 | RG-15 | Todo registro mostra quem criou e quando. Registro alterado mostra "Editado em" com data e autor da última alteração. |
 | RG-16 | Anexos aceitos: PDF, JPG e PNG, com até 10 MB cada e até 5 por registro. Fotos de perfil: JPG ou PNG com até 5 MB. |
 | RG-17 | Responsável é obrigatório para aluno menor de 18 anos. Para aluno com 18 anos ou mais, o responsável só tem acesso ao sistema com autorização do aluno, registrada pela psicopedagoga. |
-| RG-18 | Datas no formato dd/mm/aaaa, horários no formato 24 horas, telefone no formato (00) 00000-0000. Datas e horários seguem o horário de Brasília. |
+| RG-18 | Datas no formato dd/mm/aaaa, horários no formato 24 horas, telefone celular no formato (00) 00000-0000 e telefone fixo no formato (00) 0000-0000. Datas e horários seguem o horário de Brasília. |
 | RG-30 | Todo botão "Imprimir" usa a mesma versão impressa, desde a fase em que a tela é entregue. A versão impressa tem o nome do campus, o nome do sistema e a data de impressão. Documento com dados de saúde e a ficha do aluno têm a marcação "Documento confidencial". Cada impressão de documento preenchido com os dados do sistema fica registrada com quem imprimiu, quando e o quê. O modelo preenchido à mão na tela, em [T24 Formulários](prd-t24-formularios.md), não fica registrado. |
 
 ### Listas, ações e mensagens

@@ -15,7 +15,7 @@ export function SidebarSearch() {
           type="search"
           aria-label="Pesquisar aluno"
           placeholder="Pesquisar aluno"
-          className="bg-ink-100 text-small h-(--target-min) rounded-lg border-0 pl-10 shadow-none"
+          className="bg-ink-100 text-small min-h-(--target-min) rounded-lg border-0 py-2 pl-10 font-normal"
         />
       </div>
       <Button
