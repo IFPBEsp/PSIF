@@ -16,6 +16,16 @@ function isOnGuardEntry() {
   return typeof state === "object" && state !== null && GUARD_STATE_KEY in state;
 }
 
+function hasPreviousEntry() {
+  const navigation = (window as Window & { navigation?: { canGoBack?: boolean } }).navigation;
+
+  if (typeof navigation?.canGoBack === "boolean") {
+    return navigation.canGoBack;
+  }
+
+  return window.history.length > 1;
+}
+
 function pushGuardEntry() {
   window.history.pushState(
     { ...window.history.state, [GUARD_STATE_KEY]: true },
@@ -45,7 +55,9 @@ export function useUnsavedChangesGuard(
     window.clearTimeout(removalTimerRef.current);
     bypassRef.current = false;
 
-    if (!isOnGuardEntry()) {
+    const guardsBack = isOnGuardEntry() || hasPreviousEntry();
+
+    if (guardsBack && !isOnGuardEntry()) {
       pushGuardEntry();
     }
 
@@ -85,7 +97,10 @@ export function useUnsavedChangesGuard(
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     document.addEventListener("click", handleClick, true);
-    window.addEventListener("popstate", handlePopState);
+
+    if (guardsBack) {
+      window.addEventListener("popstate", handlePopState);
+    }
 
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
@@ -112,12 +127,9 @@ export function useUnsavedChangesGuard(
   );
 
   const allowNavigation = useCallback(
-    (href?: string) => {
+    (href: string) => {
       bypassRef.current = true;
-
-      if (href) {
-        navigateAway(href);
-      }
+      navigateAway(href);
     },
     [navigateAway],
   );
