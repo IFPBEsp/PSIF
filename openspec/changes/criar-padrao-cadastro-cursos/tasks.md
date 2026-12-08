@@ -2,9 +2,9 @@
 
 ## 1. Endpoint provisório de cursos
 
-- [ ] 1.1 Criar `CourseRequest`, `CourseResponse` e o objeto de autor em `courses/web`, com descrição e exemplo no OpenAPI, e verificar em `/v3/api-docs` (dev) que os schemas têm os nomes e campos do design
-- [ ] 1.2 Criar `CourseController` com as 6 rotas, só no perfil `dev`, com dados fixos (TIN e TAD, ids do seed) e as respostas 400, 404, 409 e 422 documentadas com `ProblemDetail`; verificar com um IT no perfil dev que cada rota responde o status e o formato do design
-- [ ] 1.3 Verificar com um IT no perfil `production` que o controller provisório não existe no contexto
+- [x] 1.1 Criar `CourseRequest`, `CourseResponse` e o objeto de autor em `courses/web`, com descrição e exemplo no OpenAPI, e verificar em `/v3/api-docs` (dev) que os schemas têm os nomes e campos do design (evidencia: CourseControllerDevIT e CourseControllerProductionIT, 11 testes, BUILD SUCCESS em 2026-12-08)
+- [x] 1.2 Criar `CourseController` com as 6 rotas, só no perfil `dev`, com dados fixos (TIN e TAD, ids do seed) e as respostas 400, 404, 409 e 422 documentadas com `ProblemDetail`; verificar com um IT no perfil dev que cada rota responde o status e o formato do design (evidencia: CourseControllerDevIT e CourseControllerProductionIT, 11 testes, BUILD SUCCESS em 2026-12-08)
+- [x] 1.3 Verificar com um IT no perfil `production` que o controller provisório não existe no contexto (evidencia: CourseControllerDevIT e CourseControllerProductionIT, 11 testes, BUILD SUCCESS em 2026-12-08)
 - [ ] 1.4 Gerar o client do frontend contra o backend em dev e conferir que saem funções para as 6 operações (sem incluir arquivos gerados no commit do backend)
 
 ## 2. Base em shared, sem banco
