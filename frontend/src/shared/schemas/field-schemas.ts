@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { brDateToIso, hasBrDateFormat, isValidTime } from "@/shared/utils/date";
+import { brDateToIso, hasBrDateFormat, isoDateToBr, isValidTime } from "@/shared/utils/date";
 import { isValidPhone, unmaskPhone } from "@/shared/utils/phone";
 import { isValidTemporaryPassword } from "@/shared/utils/temporary-password";
 
@@ -12,6 +12,7 @@ const PHONE_FORMAT_MESSAGE =
 export const brDateSchema = z
   .string()
   .trim()
+  .overwrite(isoDateToBr)
   .refine(hasBrDateFormat, { message: DATE_FORMAT_MESSAGE, abort: true })
   .refine((value) => brDateToIso(value) !== null, NONEXISTENT_DATE_MESSAGE)
   .transform((value) => brDateToIso(value) as string);

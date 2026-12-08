@@ -11,6 +11,10 @@ describe("brDateSchema", () => {
     expect(brDateSchema.parse("29/02/2028")).toBe("2028-02-29");
   });
 
+  it("accepts the ISO date that comes from the API as the initial value", () => {
+    expect(brDateSchema.parse("2010-05-03")).toBe("2010-05-03");
+  });
+
   it("asks for the format when the value is incomplete", () => {
     expect(messages(brDateSchema.safeParse("1/1/2026"))).toEqual([
       "Informe a data no formato dd/mm/aaaa.",

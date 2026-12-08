@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 
 import { Input } from "@/shared/components/ui/input";
-import { maskDate, maskTime } from "@/shared/utils/date";
+import { isoDateToBr, maskDate, maskTime } from "@/shared/utils/date";
 import { maskPhone } from "@/shared/utils/phone";
 
 type MaskedInputProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type"> & {
@@ -29,7 +29,7 @@ function createMaskedInput(config: MaskConfig) {
         placeholder={config.placeholder}
         maxLength={config.maxLength}
         {...props}
-        value={value ?? ""}
+        value={config.mask(value ?? "")}
         onChange={(event) => onChange(config.mask(event.target.value))}
       />
     );
@@ -37,7 +37,7 @@ function createMaskedInput(config: MaskConfig) {
 }
 
 export const DateInput = createMaskedInput({
-  mask: maskDate,
+  mask: (raw) => maskDate(isoDateToBr(raw)),
   placeholder: "dd/mm/aaaa",
   maxLength: 10,
   inputMode: "numeric",
