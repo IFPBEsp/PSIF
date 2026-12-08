@@ -76,6 +76,7 @@
 - [x] 9.7 Telefone tira o código do país só quando o texto não está mascarado (`phone.ts`; `phone.test.ts` e roteiro no Chrome com DDD 55)
 - [x] 9.8 "Limpar busca" e Esc só avisam a lista quando havia busca (`search-input.tsx`; roteiro no Chrome com `?page=1`)
 - [x] 9.9 Mensagem de telefone com os dois formatos numa constante, e mensagem própria para data que não existe (`field-schemas.ts`, `date.ts`; `field-schemas.test.ts`, `date.test.ts` e roteiro no Chrome)
+- [x] 9.11 Busca do Combobox com anel interno no contêiner pela §20.5, no lugar do contorno global cortado pela borda da lista (`command.tsx`; print no Chrome no computador e no celular)
 - [x] 9.10 Atualizar specs e design: cenários novos, decisões da segunda revisão, risco da entrada extra e 401 nas questões em aberto
 
 ## 10. Validação da segunda revisão
@@ -85,3 +86,5 @@
 - [x] 10.3 Rodar `lint_output.py` do design system nos componentes do kit e em `field-styles.ts`: 0 erro e 0 aviso
 - [x] 10.4 Verificar em Chrome headless pelo protocolo de depuração, com página temporária já apagada: 22 checagens passando, no computador e em 360px
 - [x] 10.5 Rodar `openspec validate criar-kit-lista-formulario --strict` sem erro
+- [x] 10.6 Rodar `pnpm build`: conclui na segunda execução, como em 8.5
+- [x] 10.7 Gerar os prints de evidência do PR com página temporária já apagada: lista, estados, confirmação, formulário, senha provisória e Combobox, no computador e em 360px
