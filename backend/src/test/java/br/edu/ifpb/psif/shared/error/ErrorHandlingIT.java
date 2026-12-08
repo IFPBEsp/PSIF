@@ -12,6 +12,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 
 import br.edu.ifpb.psif.TestcontainersConfiguration;
+import br.edu.ifpb.psif.auth.application.SessionService;
+import br.edu.ifpb.psif.users.domain.User;
+import br.edu.ifpb.psif.users.domain.UserRepository;
 
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -19,7 +22,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -36,7 +41,21 @@ class ErrorHandlingIT {
     @LocalServerPort
     private int port;
 
+    @Autowired
+    private UserRepository users;
+
+    @Autowired
+    private SessionService sessions;
+
     private final HttpClient client = HttpClient.newHttpClient();
+
+    private String authorization;
+
+    @BeforeEach
+    void authenticate() {
+        User user = users.findByEmailIgnoreCase("psicopedagoga@ifpb.edu.br").orElseThrow();
+        authorization = "Bearer " + sessions.create(user).accessToken();
+    }
 
     @Test
     void shouldReturnProblemDetailWhenFilterThrows() throws Exception {
@@ -75,6 +94,7 @@ class ErrorHandlingIT {
     @Test
     void shouldReturnProblemDetailOnTrace() throws Exception {
         HttpRequest request = HttpRequest.newBuilder(uri("/test/errors/not-found"))
+                .header("Authorization", authorization)
                 .method("TRACE", HttpRequest.BodyPublishers.noBody())
                 .build();
 
@@ -97,13 +117,17 @@ class ErrorHandlingIT {
     }
 
     private HttpResponse<String> get(String path) throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(uri(path)).GET().build();
+        HttpRequest request = HttpRequest.newBuilder(uri(path))
+                .header("Authorization", authorization)
+                .GET()
+                .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private HttpResponse<String> post(String path, String body) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(uri(path))
                 .header("Content-Type", "application/json")
+                .header("Authorization", authorization)
                 .header("Accept-Language", "en-US")
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
