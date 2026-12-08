@@ -1,3 +1,4 @@
+import { notFound, redirect } from "next/navigation";
 import { describe, expect, it } from "vitest";
 
 import { isApiError, runAction } from "./action-result";
@@ -25,6 +26,15 @@ describe("runAction", () => {
     expect(result).toEqual({
       ok: false,
       error: expect.objectContaining({ status: 500, title: "Erro inesperado" }),
+    });
+  });
+
+  it("lets Next.js navigation errors bubble up", async () => {
+    await expect(runAction(async () => redirect("/login"))).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_REDIRECT"),
+    });
+    await expect(runAction(async () => notFound())).rejects.toMatchObject({
+      digest: expect.stringContaining("NEXT_HTTP_ERROR_FALLBACK;404"),
     });
   });
 });

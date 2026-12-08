@@ -1,3 +1,5 @@
+import { unstable_rethrow } from "next/navigation";
+
 import { mapApiError, type ApiError } from "./api-error";
 
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -16,6 +18,8 @@ export async function runAction<T>(operation: () => Promise<T>): Promise<ActionR
   try {
     return { ok: true, data: await operation() };
   } catch (error) {
+    unstable_rethrow(error);
+
     return { ok: false, error: isApiError(error) ? error : mapApiError(undefined) };
   }
 }
