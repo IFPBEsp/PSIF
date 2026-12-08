@@ -1,13 +1,19 @@
 import { z } from "zod";
 
-import { brDateToIso, isValidTime } from "@/shared/utils/date";
+import { brDateToIso, hasBrDateFormat, isValidTime } from "@/shared/utils/date";
 import { isValidPhone, unmaskPhone } from "@/shared/utils/phone";
 import { isValidTemporaryPassword } from "@/shared/utils/temporary-password";
+
+const DATE_FORMAT_MESSAGE = "Informe a data no formato dd/mm/aaaa.";
+const NONEXISTENT_DATE_MESSAGE = "Esta data não existe. Confira o dia e o mês.";
+const PHONE_FORMAT_MESSAGE =
+  "Informe o telefone com DDD, no formato (00) 00000-0000 ou (00) 0000-0000.";
 
 export const brDateSchema = z
   .string()
   .trim()
-  .refine((value) => brDateToIso(value) !== null, "Informe a data no formato dd/mm/aaaa.")
+  .refine(hasBrDateFormat, { message: DATE_FORMAT_MESSAGE, abort: true })
+  .refine((value) => brDateToIso(value) !== null, NONEXISTENT_DATE_MESSAGE)
   .transform((value) => brDateToIso(value) as string);
 
 export const timeSchema = z
@@ -18,16 +24,13 @@ export const timeSchema = z
 export const phoneSchema = z
   .string()
   .trim()
-  .refine(isValidPhone, "Informe o telefone no formato (00) 00000-0000.")
+  .refine(isValidPhone, PHONE_FORMAT_MESSAGE)
   .transform(unmaskPhone);
 
 export const optionalPhoneSchema = z
   .string()
   .trim()
-  .refine(
-    (value) => value === "" || isValidPhone(value),
-    "Informe o telefone no formato (00) 00000-0000.",
-  )
+  .refine((value) => value === "" || isValidPhone(value), PHONE_FORMAT_MESSAGE)
   .transform((value) => (value === "" ? null : unmaskPhone(value)));
 
 export const temporaryPasswordSchema = z

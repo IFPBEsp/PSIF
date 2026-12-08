@@ -51,9 +51,14 @@ export function SearchInput({ value, onSearch, label, placeholder, className }: 
   const showHint = draft.trim().length > 0 && draft.trim().length < MIN_SEARCH_LENGTH;
 
   function clear() {
+    const hasActiveSearch = value !== null || sentTerm !== null;
+
     setDraft("");
     setSentTerm(null);
-    onSearch(null);
+
+    if (hasActiveSearch) {
+      onSearch(null);
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {

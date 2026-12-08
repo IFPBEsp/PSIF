@@ -20,6 +20,11 @@ describe("phone", () => {
     expect(maskPhone("55999991111")).toBe("(55) 99999-1111");
   });
 
+  it("ignores extra digits typed in a full number with area code 55", () => {
+    expect(maskPhone("(55) 99999-11112")).toBe("(55) 99999-1111");
+    expect(maskPhone("(55) 3222-11112")).toBe("(55) 32221-1112");
+  });
+
   it("masks partial input as the user types", () => {
     expect(maskPhone("")).toBe("");
     expect(maskPhone("8")).toBe("(8");

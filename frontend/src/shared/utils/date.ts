@@ -54,6 +54,10 @@ export function maskTime(raw: string): string {
   return digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
 }
 
+export function hasBrDateFormat(value: string): boolean {
+  return BR_DATE_PATTERN.test(value);
+}
+
 export function brDateToIso(value: string): string | null {
   const match = BR_DATE_PATTERN.exec(value);
 

@@ -5,6 +5,7 @@ import {
   formatDate,
   formatDateTime,
   formatTime,
+  hasBrDateFormat,
   isValidTime,
   maskDate,
   maskTime,
@@ -43,6 +44,11 @@ describe("date masks", () => {
 describe("date parsing", () => {
   it("converts a valid dd/mm/aaaa date to ISO", () => {
     expect(brDateToIso("29/02/2028")).toBe("2028-02-29");
+  });
+
+  it("checks the dd/mm/aaaa format without checking the calendar", () => {
+    expect(hasBrDateFormat("31/04/2026")).toBe(true);
+    expect(hasBrDateFormat("1/1/2026")).toBe(false);
   });
 
   it("rejects impossible dates", () => {

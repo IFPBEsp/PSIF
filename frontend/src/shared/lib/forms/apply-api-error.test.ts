@@ -4,7 +4,19 @@ import type { ApiError } from "@/shared/lib/api/api-error";
 
 import { applyApiError } from "./apply-api-error";
 
-type Values = { code: string; name: string };
+type Values = {
+  code: string;
+  name: string;
+  contacts: { phone: string }[];
+  address: { city: string };
+};
+
+const values: Values = {
+  code: "",
+  name: "",
+  contacts: [{ phone: "" }],
+  address: { city: "" },
+};
 
 const baseError: ApiError = {
   type: "about:blank",
@@ -19,7 +31,7 @@ describe("applyApiError", () => {
     const message = applyApiError<Values>(
       { ...baseError, fields: { code: "Sigla repetida", name: "Nome obrigatório" } },
       setError,
-      { fields: ["code", "name"] },
+      { values },
     );
 
     expect(message).toBeNull();
@@ -41,7 +53,7 @@ describe("applyApiError", () => {
     const setError = vi.fn();
 
     applyApiError<Values>({ ...baseError, fields: { courseCode: "Sigla repetida" } }, setError, {
-      fields: ["code", "name"],
+      values,
       fieldMap: { courseCode: "code" },
     });
 
@@ -57,18 +69,56 @@ describe("applyApiError", () => {
     const message = applyApiError<Values>(
       { ...baseError, fields: { code: "Sigla repetida", other: "Outro problema." } },
       setError,
-      { fields: ["code", "name"] },
+      { values },
     );
 
     expect(message).toBe("Outro problema.");
     expect(setError).toHaveBeenCalledTimes(1);
   });
 
+  it("matches nested and indexed backend fields", () => {
+    const setError = vi.fn();
+    const message = applyApiError<Values>(
+      {
+        ...baseError,
+        fields: { "contacts[0].phone": "Telefone inválido", "address.city": "Cidade obrigatória" },
+      },
+      setError,
+      { values },
+    );
+
+    expect(message).toBeNull();
+    expect(setError).toHaveBeenNthCalledWith(
+      1,
+      "contacts.0.phone",
+      { type: "server", message: "Telefone inválido" },
+      { shouldFocus: true },
+    );
+    expect(setError).toHaveBeenNthCalledWith(
+      2,
+      "address.city",
+      { type: "server", message: "Cidade obrigatória" },
+      { shouldFocus: false },
+    );
+  });
+
+  it("does not match paths missing from the form values", () => {
+    const setError = vi.fn();
+    const message = applyApiError<Values>(
+      { ...baseError, fields: { "contacts[3].phone": "Telefone inválido", toString: "Outro." } },
+      setError,
+      { values },
+    );
+
+    expect(message).toBe("Telefone inválido Outro.");
+    expect(setError).not.toHaveBeenCalled();
+  });
+
   it("returns the detail when there are no field errors", () => {
     const message = applyApiError<Values>(
       { ...baseError, status: 422, detail: "Este registro tem itens vinculados ativos." },
       vi.fn(),
-      { fields: ["code", "name"] },
+      { values },
     );
 
     expect(message).toBe("Este registro tem itens vinculados ativos.");

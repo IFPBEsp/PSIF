@@ -3,15 +3,18 @@ import { onlyDigits } from "./digits";
 const MOBILE_DIGITS = 11;
 const LANDLINE_DIGITS = 10;
 const COUNTRY_CODE = "55";
+const MASK_START = "(";
 
-function stripCountryCode(digits: string): string {
-  return digits.length > MOBILE_DIGITS && digits.startsWith(COUNTRY_CODE)
+function stripCountryCode(raw: string, digits: string): string {
+  const alreadyMasked = raw.trimStart().startsWith(MASK_START);
+
+  return !alreadyMasked && digits.length > MOBILE_DIGITS && digits.startsWith(COUNTRY_CODE)
     ? digits.slice(COUNTRY_CODE.length)
     : digits;
 }
 
 export function maskPhone(raw: string): string {
-  const digits = stripCountryCode(onlyDigits(raw)).slice(0, MOBILE_DIGITS);
+  const digits = stripCountryCode(raw, onlyDigits(raw)).slice(0, MOBILE_DIGITS);
 
   if (digits.length === 0) {
     return "";

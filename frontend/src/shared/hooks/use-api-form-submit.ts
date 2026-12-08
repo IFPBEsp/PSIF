@@ -55,8 +55,10 @@ export function useApiFormSubmit<
     }
 
     if (!result.ok) {
-      const fields = Object.keys(form.getValues()) as FieldPath<TFieldValues>[];
-      const message = applyApiError(result.error, form.setError, { fields, fieldMap });
+      const message = applyApiError(result.error, form.setError, {
+        values: form.getValues(),
+        fieldMap,
+      });
       setFormError(
         message === null ? null : describeSubmitError({ ...result.error, detail: message }),
       );

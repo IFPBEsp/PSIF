@@ -3,20 +3,23 @@ import type { FieldPath, FieldValues, UseFormSetError } from "react-hook-form";
 import type { ApiError } from "@/shared/lib/api/api-error";
 
 type ApplyApiErrorOptions<TFieldValues extends FieldValues> = {
-  fields: readonly FieldPath<TFieldValues>[];
+  values: TFieldValues;
   fieldMap?: Partial<Record<string, FieldPath<TFieldValues>>>;
 };
+
+const INDEX_PATTERN = /\[(\d+)\]/g;
 
 export function applyApiError<TFieldValues extends FieldValues>(
   error: ApiError,
   setError: UseFormSetError<TFieldValues>,
-  { fields, fieldMap = {} }: ApplyApiErrorOptions<TFieldValues>,
+  { values, fieldMap = {} }: ApplyApiErrorOptions<TFieldValues>,
 ): string | null {
   const unmatched: string[] = [];
   let firstField = true;
 
   for (const [backendField, message] of Object.entries(error.fields ?? {})) {
-    const field = fieldMap[backendField] ?? findField(fields, backendField);
+    const mapped = Object.hasOwn(fieldMap, backendField) ? fieldMap[backendField] : undefined;
+    const field = mapped ?? findField(values, backendField);
 
     if (!field) {
       unmatched.push(message);
@@ -35,8 +38,19 @@ export function applyApiError<TFieldValues extends FieldValues>(
 }
 
 function findField<TFieldValues extends FieldValues>(
-  fields: readonly FieldPath<TFieldValues>[],
-  name: string,
+  values: TFieldValues,
+  backendField: string,
 ): FieldPath<TFieldValues> | undefined {
-  return fields.find((field) => field === name);
+  const path = backendField.replace(INDEX_PATTERN, ".$1");
+  let current: unknown = values;
+
+  for (const key of path.split(".")) {
+    if (typeof current !== "object" || current === null || !Object.hasOwn(current, key)) {
+      return undefined;
+    }
+
+    current = (current as Record<string, unknown>)[key];
+  }
+
+  return path as FieldPath<TFieldValues>;
 }
