@@ -30,7 +30,7 @@ Caddyfile                Proxy reverso e HTTPS em produção
 
 ## Pré-requisitos
 
-- Docker com Compose v2, para rodar o ambiente.
+- Docker com Compose 2.25 ou mais recente, para rodar o ambiente.
 - Para desenvolver e validar fora dos containers: Java 21, Node.js 24 com Corepack, `git` e `curl`.
 - CLI do OpenSpec, usado pelas skills: `npm install -g @fission-ai/openspec@2`.
 
@@ -51,8 +51,10 @@ Preencha `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MINIO_ROOT_USER` 
 Suba o ambiente:
 
 ```bash
-docker compose --env-file .env -f docker-compose.dev.yml up -d --build
+docker compose --env-file .env -f docker-compose.dev.yml up --build --watch
 ```
+
+O watch recarrega o frontend e o backend ao editar o código; `Ctrl+C` para o ambiente. Detalhes em `docs/deployment/docker.md`.
 
 A primeira subida do backend pode levar alguns minutos, porque o Maven baixa as dependências. Acompanhe o estado e os logs:
 

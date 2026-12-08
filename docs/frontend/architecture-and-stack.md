@@ -576,7 +576,6 @@ Só pnpm: um lockfile, instalação igual em toda máquina e no Docker, e nenhum
 - `pnpm-lock.yaml` é o único lockfile versionado. `package-lock.json` e `yarn.lock` ficam no `.gitignore`.
 - Os builds de dependências aprovados ficam no `package.json` (`pnpm.onlyBuiltDependencies` e `pnpm.ignoredBuiltDependencies`), revisados com `pnpm approve-builds`.
 - O `Dockerfile` habilita o pnpm via Corepack e usa `pnpm install --frozen-lockfile --store-dir=/pnpm-store`, com o store em cache mount do BuildKit.
-- O `docker-compose.dev.yml` roda `pnpm install --frozen-lockfile && pnpm dev --hostname 0.0.0.0`.
 
 Use `pnpm dlx` no lugar de `npx`. Script de instalação de dependência só roda depois de `pnpm approve-builds`.
 
