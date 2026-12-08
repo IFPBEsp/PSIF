@@ -44,7 +44,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String EXTERNAL_INTEGRATION_MESSAGE = "Falha na integração externa";
 
     /**
-     * Trata erros que já carregam status, título e detalhe.
+     * Trata erros que já carregam status, título, detalhe e campos opcionais.
      *
      * @param exception exceção da categoria
      * @param request requisição atual
@@ -61,6 +61,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 exception.getTitle(),
                 exception.getDetail(),
                 request.getRequestURI());
+
+        if (!exception.getFields().isEmpty()) {
+            problem.setProperty(ProblemDetailFactory.FIELDS_PROPERTY, new LinkedHashMap<>(exception.getFields()));
+        }
 
         return ResponseEntity.status(exception.getStatus()).body(problem);
     }

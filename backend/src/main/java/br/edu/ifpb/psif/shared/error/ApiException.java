@@ -1,5 +1,9 @@
 package br.edu.ifpb.psif.shared.error;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 
 /**
@@ -9,6 +13,7 @@ public abstract class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final String title;
+    private final Map<String, String> fields;
 
     /**
      * Cria a exceção com status, título e detalhe.
@@ -18,9 +23,22 @@ public abstract class ApiException extends RuntimeException {
      * @param detail detalhe seguro para o usuário
      */
     protected ApiException(HttpStatus status, String title, String detail) {
+        this(status, title, detail, Map.of());
+    }
+
+    /**
+     * Cria a exceção com status, título, detalhe e erros associados a campos.
+     *
+     * @param status status HTTP da resposta
+     * @param title título do problema
+     * @param detail detalhe seguro para o usuário
+     * @param fields mapa opcional de campo para mensagem
+     */
+    protected ApiException(HttpStatus status, String title, String detail, Map<String, String> fields) {
         super(detail);
         this.status = status;
         this.title = title;
+        this.fields = copyFields(fields);
     }
 
     /**
@@ -35,6 +53,7 @@ public abstract class ApiException extends RuntimeException {
         super(detail, cause);
         this.status = status;
         this.title = title;
+        this.fields = Map.of();
     }
 
     /**
@@ -62,5 +81,21 @@ public abstract class ApiException extends RuntimeException {
      */
     public String getDetail() {
         return getMessage();
+    }
+
+    /**
+     * Retorna os erros associados a campos específicos, quando existirem.
+     *
+     * @return mapa imutável de campo para mensagem
+     */
+    public Map<String, String> getFields() {
+        return fields;
+    }
+
+    private static Map<String, String> copyFields(Map<String, String> source) {
+        if (source == null || source.isEmpty()) {
+            return Map.of();
+        }
+        return Collections.unmodifiableMap(new LinkedHashMap<>(source));
     }
 }
