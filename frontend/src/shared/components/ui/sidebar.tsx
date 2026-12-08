@@ -6,7 +6,9 @@ import { PanelLeftIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 
 import { cn } from "@/shared/lib/cn";
-import { useIsMobile } from "@/shared/hooks/use-mobile";
+import { useIsMobile, useIsTablet } from "@/shared/hooks/use-mobile";
+import { useReturnFocus } from "@/shared/hooks/use-return-focus";
+import { SIDEBAR_COOKIE_NAME } from "@/shared/lib/sidebar-state";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Separator } from "@/shared/components/ui/separator";
@@ -25,7 +27,6 @@ import {
   TooltipTrigger,
 } from "@/shared/components/ui/tooltip";
 
-const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
@@ -53,7 +54,7 @@ function useSidebar() {
 }
 
 function SidebarProvider({
-  defaultOpen = true,
+  defaultOpen,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -66,12 +67,13 @@ function SidebarProvider({
   onOpenChange?: (open: boolean) => void;
 }) {
   const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
   const [openMobile, setOpenMobile] = React.useState(false);
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen);
-  const open = openProp ?? _open;
+  const [_open, _setOpen] = React.useState<boolean | undefined>(defaultOpen);
+  const open = openProp ?? _open ?? !isTablet;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
@@ -160,6 +162,23 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const mobileContentRef = React.useRef<HTMLDivElement>(null);
+  const { rememberFocus, restoreFocus } = useReturnFocus();
+
+  function focusCurrentItem(event: Event) {
+    rememberFocus();
+    const content = mobileContentRef.current;
+    const target =
+      content?.querySelector<HTMLElement>('[aria-current="page"]') ??
+      content?.querySelector<HTMLElement>("a[href], button:not([disabled])");
+
+    if (!target) {
+      return;
+    }
+
+    event.preventDefault();
+    target.focus();
+  }
 
   if (collapsible === "none") {
     return (
@@ -180,6 +199,9 @@ function Sidebar({
     return (
       <Drawer open={openMobile} onOpenChange={setOpenMobile} direction={side}>
         <DrawerContent
+          ref={mobileContentRef}
+          onOpenAutoFocus={focusCurrentItem}
+          onCloseAutoFocus={restoreFocus}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
@@ -291,9 +313,9 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   );
 }
 
-function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+function SidebarInset({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <main
+    <div
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full flex-1 flex-col bg-background",
@@ -500,7 +522,7 @@ function SidebarMenuButton({
     />
   );
 
-  if (!tooltip) {
+  if (!tooltip || state !== "collapsed" || isMobile) {
     return button;
   }
 
@@ -513,12 +535,7 @@ function SidebarMenuButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
+      <TooltipContent side="right" align="center" {...tooltip} />
     </Tooltip>
   );
 }

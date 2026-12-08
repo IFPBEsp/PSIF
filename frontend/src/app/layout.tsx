@@ -1,16 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree } from "next/font/google";
 import type { ReactNode } from "react";
 
 import "@/app/globals.css";
+import { figtree } from "@/app/fonts";
 import { IconSprite } from "@/shared/components/icon-sprite";
 import { AppProviders } from "@/shared/components/providers/app-providers";
 import { ThemeProvider } from "@/shared/components/theme-provider";
-
-const figtree = Figtree({
-  subsets: ["latin"],
-  variable: "--font-figtree",
-});
+import { THEME_STORAGE_KEY } from "@/shared/lib/theme";
 
 export const metadata: Metadata = {
   title: "PSIF",
@@ -32,6 +28,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
+          storageKey={THEME_STORAGE_KEY}
           enableSystem
           disableTransitionOnChange
         >

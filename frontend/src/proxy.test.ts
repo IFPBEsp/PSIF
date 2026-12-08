@@ -34,6 +34,19 @@ describe("proxy", () => {
     expect(response.cookies.get("psif_refresh_token")?.value).toBe("novo-r");
   });
 
+  it("renews the chosen student together with the session", async () => {
+    vi.mocked(refreshSession).mockResolvedValue({ accessToken: "novo", refreshToken: "novo-r" });
+
+    const response = await proxy(
+      request("/agenda", "psif_refresh_token=r; psif_selected_student=maria.aluno-ana"),
+    );
+
+    expect(response.cookies.get("psif_selected_student")).toMatchObject({
+      value: "maria.aluno-ana",
+      httpOnly: true,
+    });
+  });
+
   it("refreshes when the access token is expired", async () => {
     vi.mocked(refreshSession).mockResolvedValue({ accessToken: "novo", refreshToken: "novo-r" });
 
@@ -70,6 +83,45 @@ describe("proxy", () => {
     expect(response.cookies.get("psif_refresh_token")).toBeUndefined();
   });
 
+  it("clears the session cookies when the access was disabled", async () => {
+    vi.mocked(refreshSession).mockRejectedValue({
+      type: "urn:psif:auth:account-disabled",
+      status: 403,
+    });
+
+    const response = await proxy(
+      request("/alunos", `psif_access_token=${token(-60)}; psif_refresh_token=r`),
+    );
+
+    expect(response.cookies.get("psif_access_token")).toMatchObject({ value: "", maxAge: 0 });
+    expect(response.cookies.get("psif_refresh_token")).toMatchObject({ value: "", maxAge: 0 });
+    expect(forwardedHeader(response, "x-psif-session-state")).toBe("access-disabled");
+    expect(forwardedHeader(response, "cookie")).not.toContain("psif_refresh_token");
+  });
+
+  it("forwards the requested path with the query string for the return after login", async () => {
+    const response = await proxy(request("/alunos?page=2&_rsc=x", "psif_refresh_token=r"));
+
+    expect(forwardedHeader(response, "x-psif-return-to")).toBe("/alunos?page=2");
+    expect(forwardedHeader(response, "x-psif-pathname")).toBe("/alunos");
+  });
+
+  it("drops the session state header sent by the client", async () => {
+    const forged = new NextRequest("http://localhost/", {
+      headers: {
+        cookie: `psif_access_token=${token(3600)}; psif_refresh_token=r`,
+        "x-psif-session-state": "access-disabled",
+      },
+    });
+
+    const response = await proxy(forged);
+
+    expect(forwardedHeader(response, "x-psif-session-state")).toBeNull();
+    expect(response.headers.get("x-middleware-override-headers")).not.toContain(
+      "x-psif-session-state",
+    );
+  });
+
   it("keeps the cookies when the backend is unavailable", async () => {
     vi.mocked(refreshSession).mockRejectedValue({ type: "about:blank", status: 504 });
 
@@ -82,6 +134,10 @@ describe("proxy", () => {
 
 function request(path: string, cookie: string): NextRequest {
   return new NextRequest(`http://localhost${path}`, { headers: { cookie } });
+}
+
+function forwardedHeader(response: Response, name: string): string | null {
+  return response.headers.get(`x-middleware-request-${name}`);
 }
 
 function token(expiresInSeconds: number): string {

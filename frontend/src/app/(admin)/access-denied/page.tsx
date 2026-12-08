@@ -1,10 +1,5 @@
-import { PageContainer } from "@/shared/components/layout/page-container";
-import { AccessDeniedState } from "@/shared/components/access-denied-state";
+import { AccessDeniedPage } from "@/features/auth/components/access-denied-page";
 
-export default function AccessDeniedPage() {
-  return (
-    <PageContainer>
-      <AccessDeniedState />
-    </PageContainer>
-  );
+export default function AccessDeniedRoutePage() {
+  return <AccessDeniedPage />;
 }

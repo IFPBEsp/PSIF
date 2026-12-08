@@ -25,6 +25,12 @@ export function sessionStateFromError(error: unknown): SessionState | null {
   }
 }
 
+export function endsSession(error: unknown): boolean {
+  const state = sessionStateFromError(error);
+
+  return state === "session-ended" || state === "access-disabled";
+}
+
 export function isSessionStateError(error: unknown): boolean {
   return sessionStateFromError(error) !== null;
 }

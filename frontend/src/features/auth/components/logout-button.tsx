@@ -9,11 +9,11 @@ type LogoutButtonProps = Omit<ComponentProps<typeof Button>, "onClick" | "type">
   loginHref: string;
 };
 
-export function LogoutButton({ loginHref, children, ...props }: LogoutButtonProps) {
+export function useLogout(loginHref: string) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
-  async function handleLogout() {
+  async function logout() {
     setPending(true);
 
     try {
@@ -24,8 +24,14 @@ export function LogoutButton({ loginHref, children, ...props }: LogoutButtonProp
     }
   }
 
+  return { logout, pending };
+}
+
+export function LogoutButton({ loginHref, children, ...props }: LogoutButtonProps) {
+  const { logout, pending } = useLogout(loginHref);
+
   return (
-    <Button type="button" onClick={handleLogout} disabled={pending} {...props}>
+    <Button type="button" onClick={logout} disabled={pending} {...props}>
       {children ?? "Sair"}
     </Button>
   );

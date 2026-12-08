@@ -53,6 +53,36 @@ describe("POST /api/auth/login", () => {
     expect(response.cookies.get("psif_access_token")).toBeUndefined();
   });
 
+  it("keeps the student chosen by the guardian when the login returns to a screen", async () => {
+    vi.mocked(backendFetch).mockResolvedValue({ accessToken: "acesso", refreshToken: "r" });
+
+    const response = await POST(
+      request({ email: "maria@email.com", password: "Senha@123", next: "/agenda" }),
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.cookies.get("psif_selected_student")).toBeUndefined();
+  });
+
+  it("clears the chosen student on a login without return path", async () => {
+    vi.mocked(backendFetch).mockResolvedValue({ accessToken: "acesso", refreshToken: "r" });
+
+    const response = await POST(request({ email: "maria@email.com", password: "Senha@123" }));
+
+    expect(response.cookies.get("psif_selected_student")?.maxAge).toBe(0);
+  });
+
+  it("does not send the return path to the backend", async () => {
+    vi.mocked(backendFetch).mockResolvedValue({ accessToken: "acesso" });
+
+    await POST(request({ email: "maria@email.com", password: "Senha@123", next: "/agenda" }));
+
+    expect(backendFetch).toHaveBeenCalledWith("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: "maria@email.com", password: "Senha@123" }),
+    });
+  });
+
   it("rejects malformed payloads without calling the backend", async () => {
     const response = await POST(request({ email: "ana@ifpb.edu.br" }));
 

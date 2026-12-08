@@ -33,14 +33,13 @@ describe("POST /api/auth/logout", () => {
     expect(refreshSession).not.toHaveBeenCalled();
     expect(response.cookies.get("psif_access_token")?.maxAge).toBe(0);
     expect(response.cookies.get("psif_refresh_token")?.maxAge).toBe(0);
+    expect(response.cookies.get("psif_selected_student")?.maxAge).toBe(0);
   });
 
   it("clears the cookies even when the backend fails", async () => {
     vi.mocked(backendFetch).mockRejectedValue({ status: 500, type: "about:blank" });
 
-    const response = await POST(
-      request("psif_access_token=acesso; psif_refresh_token=renovacao"),
-    );
+    const response = await POST(request("psif_access_token=acesso; psif_refresh_token=renovacao"));
 
     expect(response.status).toBe(204);
     expect(refreshSession).not.toHaveBeenCalled();
@@ -86,6 +85,7 @@ describe("POST /api/auth/logout", () => {
     expect(backendFetch).not.toHaveBeenCalled();
     expect(refreshSession).not.toHaveBeenCalled();
     expect(response.status).toBe(204);
+    expect(response.cookies.get("psif_selected_student")?.maxAge).toBe(0);
   });
 });
 

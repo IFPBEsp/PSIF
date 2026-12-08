@@ -12,6 +12,7 @@ export type AuthenticatedUser = {
 
 export type CurrentSession =
   | { status: "authenticated"; user: AuthenticatedUser }
+  | { status: "unauthenticated" }
   | { status: "session-ended" }
   | { status: "access-disabled" };
 

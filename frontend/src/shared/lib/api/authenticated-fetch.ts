@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isUnauthorizedError } from "./api-error";
 import { backendFetch, type BackendRequestOptions } from "./backend-client";
 import { refreshSession } from "./refresh-token";
 import type { SessionTokens } from "./session-cookies";
@@ -38,13 +39,7 @@ export async function authenticatedFetch<T>(
 }
 
 function shouldRefresh(error: unknown): boolean {
-  return isUnauthorized(error) && !isSessionStateError(error);
-}
-
-function isUnauthorized(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { status?: unknown }).status === 401
-  );
+  return isUnauthorizedError(error) && !isSessionStateError(error);
 }
 
 function withAccessToken(
