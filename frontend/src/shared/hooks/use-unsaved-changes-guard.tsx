@@ -9,6 +9,20 @@ import { isGuardedNavigation } from "@/shared/lib/forms/guarded-navigation";
 type PendingNavigation = { kind: "href"; href: string } | { kind: "back" };
 
 const DEFAULT_MESSAGE = "Você tem alterações não salvas. Se sair agora, elas serão perdidas.";
+const GUARD_STATE_KEY = "__psifUnsavedChangesGuard";
+
+function isOnGuardEntry() {
+  const state: unknown = window.history.state;
+  return typeof state === "object" && state !== null && GUARD_STATE_KEY in state;
+}
+
+function pushGuardEntry() {
+  window.history.pushState(
+    { ...window.history.state, [GUARD_STATE_KEY]: true },
+    "",
+    window.location.href,
+  );
+}
 
 type UnsavedChangesGuardOptions = {
   message?: string;
@@ -21,23 +35,18 @@ export function useUnsavedChangesGuard(
   const router = useRouter();
   const [pending, setPending] = useState<PendingNavigation | null>(null);
   const bypassRef = useRef(false);
-  const guardEntryRef = useRef(false);
+  const removalTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     if (!when) {
-      if (guardEntryRef.current && !bypassRef.current) {
-        guardEntryRef.current = false;
-        window.history.back();
-      }
-
       return;
     }
 
+    window.clearTimeout(removalTimerRef.current);
     bypassRef.current = false;
 
-    if (!guardEntryRef.current) {
-      window.history.pushState(window.history.state, "", window.location.href);
-      guardEntryRef.current = true;
+    if (!isOnGuardEntry()) {
+      pushGuardEntry();
     }
 
     function handleBeforeUnload(event: BeforeUnloadEvent) {
@@ -70,7 +79,7 @@ export function useUnsavedChangesGuard(
         return;
       }
 
-      window.history.pushState(window.history.state, "", window.location.href);
+      pushGuardEntry();
       setPending({ kind: "back" });
     }
 
@@ -82,13 +91,17 @@ export function useUnsavedChangesGuard(
       window.removeEventListener("beforeunload", handleBeforeUnload);
       document.removeEventListener("click", handleClick, true);
       window.removeEventListener("popstate", handlePopState);
+      removalTimerRef.current = window.setTimeout(() => {
+        if (!bypassRef.current && isOnGuardEntry()) {
+          window.history.back();
+        }
+      });
     };
   }, [when]);
 
   const navigateAway = useCallback(
     (href: string) => {
-      if (guardEntryRef.current) {
-        guardEntryRef.current = false;
+      if (isOnGuardEntry()) {
         router.replace(href);
         return;
       }
@@ -114,7 +127,7 @@ export function useUnsavedChangesGuard(
       bypassRef.current = true;
 
       if (navigation.kind === "back") {
-        window.history.go(guardEntryRef.current ? -2 : -1);
+        window.history.go(isOnGuardEntry() ? -2 : -1);
         return;
       }
 
