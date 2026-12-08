@@ -30,7 +30,7 @@ Caddyfile                Proxy reverso e HTTPS em produção
 
 ## Pré-requisitos
 
-- Docker com Compose 2.25 ou mais recente, para rodar o ambiente (o `up --watch` não existe antes dela).
+- Docker com Compose 2.25 ou mais recente, para rodar o ambiente.
 - Para desenvolver e validar fora dos containers: Java 21, Node.js 24 com Corepack, `git` e `curl`.
 - CLI do OpenSpec, usado pelas skills: `npm install -g @fission-ai/openspec@2`.
 
@@ -48,19 +48,13 @@ Preencha `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `MINIO_ROOT_USER` 
 
 ## Desenvolvimento
 
-Suba o ambiente com o watch ligado:
+Suba o ambiente:
 
 ```bash
 docker compose --env-file .env -f docker-compose.dev.yml up --build --watch
 ```
 
-O comando fica em primeiro plano mostrando os logs; `Ctrl+C` para o ambiente. Com o watch:
-
-- alterações em `frontend/` são copiadas para o container e o Next.js recarrega;
-- alterações em `backend/src/` (exceto `src/test/`) são copiadas e o backend reinicia;
-- mudanças em `package.json`, `pnpm-lock.yaml`, `pom.xml`, `mvnw` ou `.mvn/` reconstroem a imagem do serviço.
-
-O código não é montado no container: as dependências ficam só na imagem e nada é criado com dono root no projeto. Para subir em segundo plano, sem recarregar ao editar, use `up -d --build`.
+O watch recarrega o frontend e o backend ao editar o código; `Ctrl+C` para o ambiente. Detalhes em `docs/deployment/docker.md`.
 
 A primeira subida do backend pode levar alguns minutos, porque o Maven baixa as dependências. Acompanhe o estado e os logs:
 
