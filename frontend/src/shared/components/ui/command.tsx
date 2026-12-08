@@ -26,13 +26,13 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex min-h-(--target-min) items-center gap-2 border-b border-ink-200 px-3"
+      className="flex min-h-(--target-min) items-center gap-2 border-b border-ink-200 px-3 transition-[box-shadow] duration-(--dur-fast) focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary"
     >
       <Icon name="psif-busca" size="md" className="text-ink-600" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex min-h-(--target-min) w-full rounded-md bg-transparent py-2 text-body text-ink-900 placeholder:text-small placeholder:text-ink-700 disabled:cursor-not-allowed disabled:opacity-(--o-disabled)",
+          "flex min-h-(--target-min) w-full rounded-md bg-transparent py-2 text-body outline-none text-ink-900 placeholder:text-small placeholder:text-ink-700 disabled:cursor-not-allowed disabled:opacity-(--o-disabled)",
           className,
         )}
         {...props}
