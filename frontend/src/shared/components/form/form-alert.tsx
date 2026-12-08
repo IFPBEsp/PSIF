@@ -1,12 +1,15 @@
+import type { ReactNode } from "react";
+
 import { Icon } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
 type FormAlertProps = Readonly<{
   message: string | null | undefined;
+  action?: ReactNode;
   className?: string;
 }>;
 
-export function FormAlert({ message, className }: FormAlertProps) {
+export function FormAlert({ message, action, className }: FormAlertProps) {
   if (!message) {
     return null;
   }
@@ -20,7 +23,10 @@ export function FormAlert({ message, className }: FormAlertProps) {
       )}
     >
       <Icon name="psif-alerta" size="md" />
-      <p className="min-w-0">{message}</p>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-3">
+        <p>{message}</p>
+        {action}
+      </div>
     </div>
   );
 }

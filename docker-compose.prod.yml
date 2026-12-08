@@ -81,6 +81,8 @@ services:
       API_INTERNAL_URL: ${API_INTERNAL_URL:?defina API_INTERNAL_URL no .env}
       AUTH_ACCESS_COOKIE_NAME: ${AUTH_ACCESS_COOKIE_NAME:-psif_access_token}
       AUTH_REFRESH_COOKIE_NAME: ${AUTH_REFRESH_COOKIE_NAME:-psif_refresh_token}
+      AUTH_SESSION_HINT_COOKIE_NAME: ${AUTH_SESSION_HINT_COOKIE_NAME:-psif_session_hint}
+      AUTH_SELECTED_STUDENT_COOKIE_NAME: ${AUTH_SELECTED_STUDENT_COOKIE_NAME:-psif_selected_student}
     depends_on:
       backend:
         condition: service_healthy

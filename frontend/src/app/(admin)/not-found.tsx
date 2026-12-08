@@ -1,10 +1,10 @@
-import { PageContainer } from "@/shared/components/layout/page-container";
+import { StatePageContainer } from "@/shared/components/layout/state-page-container";
 import { NotFoundState } from "@/shared/components/not-found-state";
 
 export default function AdminNotFound() {
   return (
-    <PageContainer>
+    <StatePageContainer>
       <NotFoundState />
-    </PageContainer>
+    </StatePageContainer>
   );
 }

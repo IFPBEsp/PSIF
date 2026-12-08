@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isDevEnvironment } from "@/config/app.config";
+import { selectedStudentCookieOnLogin } from "@/features/guardian-students/lib/selected-student-cookie";
 import { backendFetch } from "@/shared/lib/api/backend-client";
 import {
   applySessionCookies,
   invalidPayloadResponse,
   notFoundResponse,
   problemResponse,
+  writeCookies,
 } from "@/shared/lib/api/bff-response";
 import type { BackendSession } from "@/shared/lib/api/session-cookies";
 import { toSessionTokens } from "@/shared/lib/api/session-cookies";
@@ -15,6 +17,7 @@ export const dynamic = "force-dynamic";
 
 type DevLoginBody = {
   userId?: unknown;
+  next?: unknown;
 };
 
 export async function POST(request: NextRequest) {
@@ -33,7 +36,13 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({ userId: body.userId }),
     });
 
-    return applySessionCookies(new NextResponse(null, { status: 204 }), toSessionTokens(session));
+    const response = applySessionCookies(
+      new NextResponse(null, { status: 204 }),
+      toSessionTokens(session),
+    );
+    const selectedStudentCookie = selectedStudentCookieOnLogin(body.next);
+
+    return selectedStudentCookie ? writeCookies(response, [selectedStudentCookie]) : response;
   } catch (error) {
     return problemResponse(error);
   }

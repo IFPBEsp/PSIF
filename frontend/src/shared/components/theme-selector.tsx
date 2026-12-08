@@ -1,11 +1,13 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
+import { useId, useSyncExternalStore } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 
-const options = [
+export const APPEARANCE_LABEL = "Aparência";
+
+export const themeOptions = [
   { value: "light", label: "Claro" },
   { value: "dark", label: "Escuro" },
   { value: "system", label: "Sistema" },
@@ -24,14 +26,15 @@ function useMounted() {
 export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
+  const labelId = useId();
 
   return (
-    <div role="group" aria-label="Tema" className="flex flex-col gap-2">
-      <span aria-hidden="true" className="text-caption text-primary font-semibold">
-        Tema
+    <div role="group" aria-labelledby={labelId} className="flex flex-col gap-2">
+      <span id={labelId} className="text-caption text-primary font-semibold">
+        {APPEARANCE_LABEL}
       </span>
       <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
+        {themeOptions.map((option) => (
           <Button
             key={option.value}
             type="button"

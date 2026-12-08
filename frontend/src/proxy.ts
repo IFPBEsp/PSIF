@@ -1,20 +1,34 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { renewedSelectedStudentCookie } from "@/features/guardian-students/lib/selected-student-cookie";
+import { isUnauthorizedError } from "@/shared/lib/api/api-error";
+import { writeCookies } from "@/shared/lib/api/bff-response";
 import {
+  clearedSessionCookies,
   readSessionTokens,
   sessionCookies,
   type SessionCookie,
 } from "@/shared/lib/api/session-cookies";
-import { PATHNAME_HEADER, SESSION_STATE_HEADER } from "@/shared/lib/api/session-headers";
+import {
+  PATHNAME_HEADER,
+  RETURN_TO_HEADER,
+  SESSION_STATE_HEADER,
+} from "@/shared/lib/api/session-headers";
 import { sessionStateFromError } from "@/shared/lib/api/session-state";
 import { refreshSession } from "@/shared/lib/api/refresh-token";
+import { buildReturnTo } from "@/shared/lib/api/return-to";
 
 const EXPIRATION_SKEW_SECONDS = 30;
 
 export async function proxy(request: NextRequest) {
   const { accessToken, refreshToken } = readSessionTokens(request.cookies);
   const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete(SESSION_STATE_HEADER);
   requestHeaders.set(PATHNAME_HEADER, request.nextUrl.pathname);
+  requestHeaders.set(
+    RETURN_TO_HEADER,
+    buildReturnTo(request.nextUrl.pathname, request.nextUrl.search),
+  );
 
   if (!refreshToken || (accessToken && !isExpired(accessToken))) {
     return NextResponse.next({ request: { headers: requestHeaders } });
@@ -22,7 +36,10 @@ export async function proxy(request: NextRequest) {
 
   try {
     const tokens = await refreshSession(refreshToken);
-    const cookies = sessionCookies(tokens);
+    const selectedStudent = renewedSelectedStudentCookie(request.cookies);
+    const cookies = selectedStudent
+      ? [...sessionCookies(tokens), selectedStudent]
+      : sessionCookies(tokens);
 
     requestHeaders.set("cookie", mergeCookieHeader(request, cookies));
 
@@ -33,18 +50,30 @@ export async function proxy(request: NextRequest) {
   } catch (error) {
     const state = sessionStateFromError(error);
 
-    if (!state && !isUnauthorized(error)) {
+    if (!state && !isUnauthorizedError(error)) {
       return NextResponse.next({ request: { headers: requestHeaders } });
     }
 
-    if (state) {
-      requestHeaders.set(SESSION_STATE_HEADER, state);
-    } else if (isUnauthorized(error)) {
-      requestHeaders.set(SESSION_STATE_HEADER, "session-ended");
+    if (state === "access-disabled") {
+      return endSession(request, requestHeaders, state);
     }
+
+    requestHeaders.set(SESSION_STATE_HEADER, state ?? "session-ended");
 
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
+}
+
+function endSession(request: NextRequest, requestHeaders: Headers, state: string): NextResponse {
+  const cleared = clearedSessionCookies();
+
+  requestHeaders.set("cookie", mergeCookieHeader(request, cleared));
+  requestHeaders.set(SESSION_STATE_HEADER, state);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  writeCookies(response, cleared);
+
+  return response;
 }
 
 export const config = {
@@ -92,16 +121,4 @@ function mergeCookieHeader(request: NextRequest, cookies: SessionCookie[]): stri
   }
 
   return Array.from(merged, ([name, value]) => `${name}=${value}`).join("; ");
-}
-
-function writeCookies(response: NextResponse, cookies: SessionCookie[]): void {
-  for (const cookie of cookies) {
-    response.cookies.set(cookie.name, cookie.value, cookie.options);
-  }
-}
-
-function isUnauthorized(error: unknown): boolean {
-  return (
-    typeof error === "object" && error !== null && (error as { status?: unknown }).status === 401
-  );
 }

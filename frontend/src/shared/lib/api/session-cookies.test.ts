@@ -3,11 +3,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   accessCookieName,
   clearedSessionCookies,
+  clearedSessionHintCookie,
+  hadSession,
   readSessionTokens,
   refreshCookieName,
   sessionCookies,
+  sessionHintCookieName,
   toSessionTokens,
 } from "./session-cookies";
+
+function cookieStore(values: Record<string, string>) {
+  return { get: (name: string) => (name in values ? { value: values[name] ?? "" } : undefined) };
+}
 
 describe("session-cookies", () => {
   afterEach(() => {
@@ -17,14 +24,17 @@ describe("session-cookies", () => {
   it("uses the default cookie names", () => {
     expect(accessCookieName()).toBe("psif_access_token");
     expect(refreshCookieName()).toBe("psif_refresh_token");
+    expect(sessionHintCookieName()).toBe("psif_session_hint");
   });
 
   it("uses the configured cookie names", () => {
     vi.stubEnv("AUTH_ACCESS_COOKIE_NAME", "acesso");
     vi.stubEnv("AUTH_REFRESH_COOKIE_NAME", "renovacao");
+    vi.stubEnv("AUTH_SESSION_HINT_COOKIE_NAME", "teve_sessao");
 
     expect(accessCookieName()).toBe("acesso");
     expect(refreshCookieName()).toBe("renovacao");
+    expect(sessionHintCookieName()).toBe("teve_sessao");
   });
 
   it("writes httpOnly cookies without secure outside production", () => {
@@ -54,7 +64,25 @@ describe("session-cookies", () => {
   it("keeps the current refresh cookie when the renewal only returns an access token", () => {
     const cookies = sessionCookies({ accessToken: "a" });
 
-    expect(cookies.map((cookie) => cookie.name)).toEqual(["psif_access_token"]);
+    expect(cookies.map((cookie) => cookie.name)).toEqual([
+      "psif_access_token",
+      "psif_session_hint",
+    ]);
+  });
+
+  it("marks that the browser had a session until the user logs out", () => {
+    const hint = sessionCookies({ accessToken: "a" }).find(
+      (cookie) => cookie.name === "psif_session_hint",
+    );
+
+    expect(hint?.options.httpOnly).toBe(true);
+    expect(hadSession(cookieStore({ psif_session_hint: hint?.value ?? "" }))).toBe(true);
+    expect(hadSession(cookieStore({}))).toBe(false);
+    expect(clearedSessionHintCookie().options.maxAge).toBe(0);
+  });
+
+  it("keeps the session hint when the session cookies are cleared", () => {
+    expect(clearedSessionCookies().map((cookie) => cookie.name)).not.toContain("psif_session_hint");
   });
 
   it("marks the cookies as secure in production", () => {

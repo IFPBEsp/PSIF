@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import type { FieldPath, FieldValues, UseFormReturn } from "react-hook-form";
 
+import { useSessionStateRefresh } from "@/shared/hooks/use-session-state-refresh";
 import type { ActionResult } from "@/shared/lib/api/action-result";
 import { applyApiError } from "@/shared/lib/forms/apply-api-error";
 import {
-  OFFLINE_MESSAGE,
-  UNEXPECTED_MESSAGE,
-  describeSubmitError,
-} from "@/shared/lib/forms/submit-error-message";
+  failureFromApiError,
+  failureFromException,
+  type SubmitFailure,
+} from "@/shared/lib/forms/submit-failure";
 
 type ApiFormSubmitOptions<
   TFieldValues extends FieldValues,
@@ -29,8 +30,9 @@ export function useApiFormSubmit<
   form: UseFormReturn<TFieldValues, unknown, TTransformedValues>,
   { action, onSuccess, fieldMap }: ApiFormSubmitOptions<TFieldValues, TTransformedValues, TResult>,
 ) {
-  const [formError, setFormError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SubmitFailure | null>(null);
   const [succeeded, setSucceeded] = useState(false);
+  const refreshSessionState = useSessionStateRefresh();
 
   useEffect(() => {
     if (!succeeded) {
@@ -43,14 +45,15 @@ export function useApiFormSubmit<
   }, [form, succeeded]);
 
   const onSubmit = form.handleSubmit(async (values) => {
-    setFormError(null);
+    setFailure(null);
 
     let result: ActionResult<TResult>;
 
     try {
       result = await action(values);
-    } catch {
-      setFormError(navigator.onLine ? UNEXPECTED_MESSAGE : OFFLINE_MESSAGE);
+    } catch (error) {
+      setFailure(failureFromException(error, navigator.onLine));
+      refreshSessionState(error);
       return;
     }
 
@@ -59,9 +62,9 @@ export function useApiFormSubmit<
         values: form.getValues(),
         fieldMap,
       });
-      setFormError(
-        message === null ? null : describeSubmitError({ ...result.error, detail: message }),
-      );
+
+      setFailure(message === null ? null : failureFromApiError(result.error, message));
+      refreshSessionState(result.error);
       return;
     }
 
@@ -69,5 +72,11 @@ export function useApiFormSubmit<
     onSuccess(result.data, values);
   });
 
-  return { onSubmit, formError, succeeded, clearFormError: () => setFormError(null) };
+  return {
+    onSubmit,
+    formError: failure?.message ?? null,
+    retry: failure?.retryable ? onSubmit : undefined,
+    succeeded,
+    clearFormError: () => setFailure(null),
+  };
 }

@@ -34,9 +34,12 @@ export type BackendSession = {
 
 const DEFAULT_ACCESS_COOKIE_NAME = "psif_access_token";
 const DEFAULT_REFRESH_COOKIE_NAME = "psif_refresh_token";
+const DEFAULT_SESSION_HINT_COOKIE_NAME = "psif_session_hint";
+const SESSION_HINT_VALUE = "1";
+const SESSION_HINT_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 const ACCESS_TOKEN_MAX_AGE_SECONDS = 10 * 60;
-const REFRESH_TOKEN_MAX_AGE_SECONDS = 2 * 60 * 60;
+export const REFRESH_TOKEN_MAX_AGE_SECONDS = 2 * 60 * 60;
 
 export function accessCookieName(): string {
   return process.env.AUTH_ACCESS_COOKIE_NAME?.trim() || DEFAULT_ACCESS_COOKIE_NAME;
@@ -44,6 +47,22 @@ export function accessCookieName(): string {
 
 export function refreshCookieName(): string {
   return process.env.AUTH_REFRESH_COOKIE_NAME?.trim() || DEFAULT_REFRESH_COOKIE_NAME;
+}
+
+export function sessionHintCookieName(): string {
+  return process.env.AUTH_SESSION_HINT_COOKIE_NAME?.trim() || DEFAULT_SESSION_HINT_COOKIE_NAME;
+}
+
+export function hadSession(cookies: CookieReader): boolean {
+  return cookies.get(sessionHintCookieName())?.value === SESSION_HINT_VALUE;
+}
+
+export function clearedSessionHintCookie(): SessionCookie {
+  return {
+    name: sessionHintCookieName(),
+    value: "",
+    options: { ...baseCookieOptions(), maxAge: 0 },
+  };
 }
 
 export function readSessionTokens(cookies: CookieReader): {
@@ -101,6 +120,12 @@ export function sessionCookies(tokens: SessionTokens): SessionCookie[] {
     });
   }
 
+  cookies.push({
+    name: sessionHintCookieName(),
+    value: SESSION_HINT_VALUE,
+    options: { ...baseCookieOptions(), maxAge: SESSION_HINT_MAX_AGE_SECONDS },
+  });
+
   return cookies;
 }
 
@@ -111,7 +136,7 @@ export function clearedSessionCookies(): SessionCookie[] {
   ];
 }
 
-function baseCookieOptions(): Omit<SessionCookieOptions, "maxAge"> {
+export function baseCookieOptions(): Omit<SessionCookieOptions, "maxAge"> {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

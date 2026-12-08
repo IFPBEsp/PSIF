@@ -7,9 +7,11 @@ export type Breadcrumb = {
 
 const sections = navigationItems.filter((item) => item.href !== "/");
 
-export function buildBreadcrumbs(pathname: string): Breadcrumb[] {
+export function buildBreadcrumbs(pathname: string, role: string): Breadcrumb[] {
   const [first, ...rest] = pathname.split("/").filter(Boolean);
-  const section = sections.find((item) => item.href === `/${first}`);
+  const section = sections.find(
+    (item) => item.href === `/${first}` && item.roles.some((itemRole) => itemRole === role),
+  );
 
   if (!section) {
     return [];

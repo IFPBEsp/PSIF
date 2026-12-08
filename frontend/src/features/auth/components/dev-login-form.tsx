@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import type { DevUserResponse } from "@/generated/api/schemas";
 import { Button } from "@/shared/components/ui/button";
+import { safeReturnTo } from "@/shared/lib/api/return-to";
 
 type DevLoginFormProps = {
   users: DevUserResponse[];
@@ -13,6 +14,7 @@ type DevLoginFormProps = {
 
 export function DevLoginForm({ users, next }: DevLoginFormProps) {
   const router = useRouter();
+  const returnTo = safeReturnTo(next) ?? undefined;
   const [pendingId, setPendingId] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -24,7 +26,7 @@ export function DevLoginForm({ users, next }: DevLoginFormProps) {
       const response = await fetch("/api/auth/dev-login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId }),
+        body: JSON.stringify({ userId, next: returnTo }),
       });
 
       if (!response.ok) {
@@ -33,7 +35,7 @@ export function DevLoginForm({ users, next }: DevLoginFormProps) {
         return;
       }
 
-      router.replace(next?.startsWith("/") ? next : "/");
+      router.replace(returnTo ?? "/");
       router.refresh();
     } catch {
       setError("Não foi possível entrar. Tente de novo.");
@@ -43,7 +45,7 @@ export function DevLoginForm({ users, next }: DevLoginFormProps) {
   }
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       {error ? (
         <p role="alert" className="text-body text-destructive">
           {error}

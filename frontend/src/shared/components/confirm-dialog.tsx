@@ -2,10 +2,20 @@
 
 import { useRef, useState } from "react";
 
+import { ActionErrorAlert } from "@/shared/components/form/action-error-alert";
 import { FormAlert } from "@/shared/components/form/form-alert";
 import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
 import { Button } from "@/shared/components/ui/button";
-import { OFFLINE_MESSAGE, UNEXPECTED_MESSAGE } from "@/shared/lib/forms/submit-error-message";
+import { useSessionStateRefresh } from "@/shared/hooks/use-session-state-refresh";
+import type { ActionResult } from "@/shared/lib/api/action-result";
+import {
+  failureFromApiError,
+  failureFromException,
+  isFailedActionResult,
+  type SubmitFailure,
+} from "@/shared/lib/forms/submit-failure";
+
+type ConfirmOutcome = void | boolean | ActionResult<unknown>;
 
 type ConfirmDialogProps = Readonly<{
   open: boolean;
@@ -17,7 +27,7 @@ type ConfirmDialogProps = Readonly<{
   cancelLabel?: string;
   tone?: "default" | "danger";
   error?: string | null;
-  onConfirm: () => void | boolean | Promise<void | boolean>;
+  onConfirm: () => ConfirmOutcome | Promise<ConfirmOutcome>;
 }>;
 
 export function ConfirmDialog({
@@ -34,7 +44,8 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SubmitFailure | null>(null);
+  const refreshSessionState = useSessionStateRefresh();
   const [wasOpen, setWasOpen] = useState(open);
   const isDanger = tone === "danger";
 
@@ -51,13 +62,20 @@ export function ConfirmDialog({
     setFailure(null);
 
     try {
-      const confirmed = await onConfirm();
+      const outcome = await onConfirm();
 
-      if (confirmed !== false) {
+      if (isFailedActionResult(outcome)) {
+        setFailure(failureFromApiError(outcome.error));
+        refreshSessionState(outcome.error);
+        return;
+      }
+
+      if (outcome !== false) {
         onOpenChange(false);
       }
-    } catch {
-      setFailure(navigator.onLine ? UNEXPECTED_MESSAGE : OFFLINE_MESSAGE);
+    } catch (caught) {
+      setFailure(failureFromException(caught, navigator.onLine));
+      refreshSessionState(caught);
     } finally {
       setPending(false);
     }
@@ -123,7 +141,15 @@ export function ConfirmDialog({
         )
       }
     >
-      <FormAlert message={error || failure} />
+      {failure && !error ? (
+        <ActionErrorAlert
+          message={failure.message}
+          onRetry={failure.retryable ? handleConfirm : undefined}
+          pending={pending}
+        />
+      ) : (
+        <FormAlert message={error} />
+      )}
     </ResponsiveDialog>
   );
 }

@@ -29,6 +29,25 @@ describe("POST /api/auth/dev-login", () => {
     });
   });
 
+  it("keeps the chosen student when the login returns to a screen", async () => {
+    vi.stubEnv("APP_ENV", "dev");
+    vi.mocked(backendFetch).mockResolvedValue({ accessToken: "a", refreshToken: "r" });
+
+    const response = await POST(request({ userId: "maria", next: "/?aba=1" }));
+
+    expect(response.status).toBe(204);
+    expect(response.cookies.get("psif_selected_student")).toBeUndefined();
+  });
+
+  it("clears the chosen student on a login without return path", async () => {
+    vi.stubEnv("APP_ENV", "dev");
+    vi.mocked(backendFetch).mockResolvedValue({ accessToken: "a", refreshToken: "r" });
+
+    const response = await POST(request({ userId: "maria" }));
+
+    expect(response.cookies.get("psif_selected_student")?.maxAge).toBe(0);
+  });
+
   it("is not found outside dev", async () => {
     vi.stubEnv("APP_ENV", "production");
 

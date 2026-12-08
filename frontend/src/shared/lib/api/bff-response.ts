@@ -36,7 +36,7 @@ export function notFoundResponse(): NextResponse {
   return new NextResponse(null, { status: 404 });
 }
 
-function writeCookies<T extends NextResponse>(response: T, cookies: SessionCookie[]): T {
+export function writeCookies<T extends NextResponse>(response: T, cookies: SessionCookie[]): T {
   for (const cookie of cookies) {
     response.cookies.set(cookie.name, cookie.value, cookie.options);
   }
