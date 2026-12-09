@@ -1,4 +1,5 @@
 export * from './alunos-do-responsavel/alunos-do-responsavel';
+export * from './arquivos/arquivos';
 export * from './autenticacao/autenticacao';
 export * from './autenticacao-dev/autenticacao-dev';
 export * from './usuarios/usuarios';
