@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { mapApiError } from "./api-error";
 import type { SessionCookie, SessionTokens } from "./session-cookies";
 import { clearedSessionCookies, sessionCookies } from "./session-cookies";
+import { isSessionStateError } from "./session-state";
 
 export function applySessionCookies<T extends NextResponse>(response: T, tokens: SessionTokens): T {
   return writeCookies(response, sessionCookies(tokens));
@@ -21,6 +22,21 @@ export function problemResponse(error: unknown): NextResponse {
     status: problem.status,
     headers: { "Content-Type": "application/problem+json" },
   });
+}
+
+export function sessionAwareProblemResponse(error: unknown): NextResponse {
+  const response = problemResponse(error);
+
+  return isSessionStateError(error) || response.status === 401
+    ? clearSessionCookies(response)
+    : response;
+}
+
+export function withRenewedCookies<T extends NextResponse>(
+  response: T,
+  tokens: SessionTokens | undefined,
+): T {
+  return tokens ? applySessionCookies(response, tokens) : response;
 }
 
 export function invalidPayloadResponse(detail = "Dados inválidos."): NextResponse {
