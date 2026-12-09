@@ -16,7 +16,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,9 +27,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.edu.ifpb.psif.auth.application.SessionAuthentication;
 import br.edu.ifpb.psif.courses.application.CourseCommandService;
 import br.edu.ifpb.psif.courses.application.CourseQueryService;
-import br.edu.ifpb.psif.shared.error.UnauthorizedException;
 import br.edu.ifpb.psif.shared.pagination.PageResponse;
 
 /**
@@ -44,25 +45,27 @@ public class CourseController {
 
     private final CourseQueryService queryService;
     private final CourseCommandService commandService;
-    private final JdbcTemplate jdbcTemplate;
 
     public CourseController(
             CourseQueryService queryService,
-            CourseCommandService commandService,
-            JdbcTemplate jdbcTemplate) {
+            CourseCommandService commandService) {
         this.queryService = queryService;
         this.commandService = commandService;
-        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
      * Lista cursos com paginação, busca e filtro de situação.
      */
     @GetMapping(produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_VIEW')")
     @Operation(operationId = "listCourses", summary = "Listar cursos")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Página de cursos"),
         @ApiResponse(responseCode = "400", description = "Parâmetro de listagem inválido",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<PageResponse<CourseResponse>> listCourses(
@@ -84,9 +87,14 @@ public class CourseController {
      * Consulta um curso pelo identificador.
      */
     @GetMapping(value = "/{id}", produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_VIEW')")
     @Operation(operationId = "getCourse", summary = "Consultar um curso")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Curso encontrado"),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "Curso não encontrado",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
@@ -98,16 +106,23 @@ public class CourseController {
      * Cadastra um curso como Ativo.
      */
     @PostMapping(consumes = JSON, produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_CREATE')")
     @Operation(operationId = "createCourse", summary = "Cadastrar um curso")
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "Curso cadastrado como Ativo"),
         @ApiResponse(responseCode = "400", description = "Campo inválido, com o campo em fields",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "409", description = "Sigla ou nome já usados, com o campo em fields",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<CourseResponse> createCourse(@Valid @RequestBody CourseRequest request) {
-        CourseResponse created = commandService.create(request, currentActorId());
+    public ResponseEntity<CourseResponse> createCourse(
+            @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
+            @Valid @RequestBody CourseRequest request) {
+        CourseResponse created = commandService.create(request, authentication.user().getId());
         return ResponseEntity.created(URI.create("/courses/" + created.id())).body(created);
     }
 
@@ -115,10 +130,15 @@ public class CourseController {
      * Edita sigla, nome e número de séries de um curso, sem mudar a situação.
      */
     @PutMapping(value = "/{id}", consumes = JSON, produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_UPDATE')")
     @Operation(operationId = "updateCourse", summary = "Editar um curso")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Curso atualizado"),
         @ApiResponse(responseCode = "400", description = "Campo inválido, com o campo em fields",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "Curso não encontrado",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
@@ -128,46 +148,53 @@ public class CourseController {
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<CourseResponse> updateCourse(
-            @PathVariable UUID id, @Valid @RequestBody CourseRequest request) {
-        return ResponseEntity.ok(commandService.update(id, request, currentActorId()));
+            @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
+            @PathVariable UUID id,
+            @Valid @RequestBody CourseRequest request) {
+        return ResponseEntity.ok(commandService.update(id, request, authentication.user().getId()));
     }
 
     /**
      * Inativa um curso.
      */
     @PostMapping(value = "/{id}/inactivate", produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_CHANGE_STATUS')")
     @Operation(operationId = "inactivateCourse", summary = "Inativar um curso")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Curso inativado"),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "Curso não encontrado",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "422", description = "Curso com turmas ativas",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<CourseResponse> inactivateCourse(@PathVariable UUID id) {
-        return ResponseEntity.ok(commandService.inactivate(id, currentActorId()));
+    public ResponseEntity<CourseResponse> inactivateCourse(
+            @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(commandService.inactivate(id, authentication.user().getId()));
     }
 
     /**
      * Reativa um curso.
      */
     @PostMapping(value = "/{id}/reactivate", produces = JSON)
+    @PreAuthorize("hasAuthority('COURSES_CHANGE_STATUS')")
     @Operation(operationId = "reactivateCourse", summary = "Reativar um curso")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Curso reativado"),
+        @ApiResponse(responseCode = "401", description = "Autenticação necessária",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
+        @ApiResponse(responseCode = "403", description = "Permissão negada",
+                content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class))),
         @ApiResponse(responseCode = "404", description = "Curso não encontrado",
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<CourseResponse> reactivateCourse(@PathVariable UUID id) {
-        return ResponseEntity.ok(commandService.reactivate(id, currentActorId()));
-    }
-
-    private UUID currentActorId() {
-        return jdbcTemplate.query(
-                        "SELECT id FROM users WHERE role = 'PSYCHOPEDAGOGUE' ORDER BY created_at LIMIT 1",
-                        (rs, rowNum) -> rs.getObject("id", UUID.class))
-                .stream()
-                .findFirst()
-                .orElseThrow(() -> new UnauthorizedException("Autenticação necessária."));
+    public ResponseEntity<CourseResponse> reactivateCourse(
+            @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(commandService.reactivate(id, authentication.user().getId()));
     }
 }

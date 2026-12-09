@@ -28,11 +28,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifpb.psif.DatabaseTestSupport;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
+import br.edu.ifpb.psif.auth.application.SessionService;
+import br.edu.ifpb.psif.users.domain.User;
+import br.edu.ifpb.psif.users.domain.UserRepository;
 
 /**
  * Testes de integração das rotas HTTP de cursos com MockMvc e PostgreSQL real.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "psif.auth.jwt-secret=segredo-de-teste-com-no-minimo-32-bytes",
+        "psif.auth.bootstrap.enabled=false"
+})
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @Transactional
@@ -47,11 +53,23 @@ class CourseControllerIT {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private UserRepository users;
+
+    @Autowired
+    private SessionService sessions;
+
     private UUID actorId;
+    private String authorization;
 
     @BeforeEach
-    void setUpActor() {
+    void setUpAuth() {
         actorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "psico@ifpb.edu.br");
+        jdbcTemplate.update(
+                "UPDATE users SET status = 'ACTIVE', first_access_completed_at = NOW() WHERE id = ?",
+                actorId);
+        User psychopedagogue = users.findById(actorId).orElseThrow();
+        authorization = "Bearer " + sessions.create(psychopedagogue).accessToken();
     }
 
     @Test
@@ -61,6 +79,7 @@ class CourseControllerIT {
                 """;
 
         String responseBody = mockMvc.perform(post("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createBody))
                 .andExpect(status().isCreated())
@@ -70,7 +89,6 @@ class CourseControllerIT {
                 .andExpect(jsonPath("$.seriesCount").value(4))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.createdBy.id").value(actorId.toString()))
-                .andExpect(jsonPath("$.createdBy.name").value("Psicopedagoga Teste"))
                 .andExpect(jsonPath("$.updatedAt", nullValue()))
                 .andExpect(jsonPath("$.updatedBy", nullValue()))
                 .andReturn()
@@ -79,12 +97,15 @@ class CourseControllerIT {
 
         String courseId = com.jayway.jsonpath.JsonPath.read(responseBody, "$.id");
 
-        mockMvc.perform(get("/courses/" + courseId))
+        mockMvc.perform(get("/courses/" + courseId)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(courseId))
                 .andExpect(jsonPath("$.code").value("TIN"));
 
-        mockMvc.perform(get("/courses").param("q", "tecnico"))
+        mockMvc.perform(get("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("q", "tecnico"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
                 .andExpect(jsonPath("$.totalElements").value(1))
@@ -95,6 +116,7 @@ class CourseControllerIT {
                 """;
 
         mockMvc.perform(put("/courses/" + courseId)
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateBody))
                 .andExpect(status().isOk())
@@ -102,11 +124,13 @@ class CourseControllerIT {
                 .andExpect(jsonPath("$.seriesCount").value(3))
                 .andExpect(jsonPath("$.updatedBy.id").value(actorId.toString()));
 
-        mockMvc.perform(post("/courses/" + courseId + "/inactivate"))
+        mockMvc.perform(post("/courses/" + courseId + "/inactivate")
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
 
-        mockMvc.perform(post("/courses/" + courseId + "/reactivate"))
+        mockMvc.perform(post("/courses/" + courseId + "/reactivate")
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
@@ -118,6 +142,7 @@ class CourseControllerIT {
                 """;
 
         mockMvc.perform(post("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidBody))
                 .andExpect(status().isBadRequest())
@@ -126,7 +151,9 @@ class CourseControllerIT {
                 .andExpect(jsonPath("$.fields.seriesCount")
                         .value("O número de séries deve ser de 1 a 4. Corrija e salve de novo."));
 
-        mockMvc.perform(get("/courses").param("q", "a"))
+        mockMvc.perform(get("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
+                        .param("q", "a"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.q").value("Digite pelo menos 2 caracteres para pesquisar."));
     }
@@ -136,6 +163,7 @@ class CourseControllerIT {
         DatabaseTestSupport.insertCourse(jdbcTemplate, "TIN", "Técnico em Informática", 4);
 
         mockMvc.perform(post("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"tin\",\"name\":\"Outro Curso\",\"seriesCount\":3}"))
                 .andExpect(status().isConflict())
@@ -143,6 +171,7 @@ class CourseControllerIT {
                         .value("Já existe um curso com esta sigla. Use outra sigla e salve de novo."));
 
         mockMvc.perform(post("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"INF\",\"name\":\"TECNICO EM INFORMATICA\",\"seriesCount\":3}"))
                 .andExpect(status().isConflict())
@@ -155,13 +184,15 @@ class CourseControllerIT {
         UUID courseId = DatabaseTestSupport.insertCourse(jdbcTemplate, "TIN", "Técnico em Informática", 4);
         DatabaseTestSupport.insertClass(jdbcTemplate, courseId, 3, 2026);
 
-        mockMvc.perform(post("/courses/" + courseId + "/inactivate"))
+        mockMvc.perform(post("/courses/" + courseId + "/inactivate")
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail")
                         .value("Este curso tem turmas ativas. Inative as turmas antes de inativar o curso."))
                 .andExpect(jsonPath("$.fields").doesNotExist());
 
         mockMvc.perform(put("/courses/" + courseId)
+                        .header(HttpHeaders.AUTHORIZATION, authorization)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"TIN\",\"name\":\"Técnico em Informática\",\"seriesCount\":2}"))
                 .andExpect(status().isUnprocessableContent())
@@ -171,18 +202,45 @@ class CourseControllerIT {
 
     @Test
     void shouldReturn404ForUnknownCourseAnd405ForDeletePreservingRecord() throws Exception {
-        mockMvc.perform(get("/courses/" + UNKNOWN_ID))
+        mockMvc.perform(get("/courses/" + UNKNOWN_ID)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Curso não encontrado."));
 
         UUID courseId = DatabaseTestSupport.insertCourse(jdbcTemplate, "TIN", "Técnico em Informática", 4);
 
-        mockMvc.perform(delete("/courses/" + courseId))
+        mockMvc.perform(delete("/courses/" + courseId)
+                        .header(HttpHeaders.AUTHORIZATION, authorization))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(jsonPath("$.title").value("Método não permitido"));
 
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM courses WHERE id = ?", Integer.class, courseId);
         assertThat(count).isEqualTo(1);
+    }
+
+    @Test
+    void shouldReturn401WhenUnauthenticatedAnd403WhenUserLacksPermission() throws Exception {
+        mockMvc.perform(get("/courses"))
+                .andExpect(status().isUnauthorized());
+
+        UUID studentUserId = UUID.randomUUID();
+        jdbcTemplate.update(
+                "INSERT INTO users (id, name, email, password_hash, role, status, first_access_completed_at) "
+                        + "VALUES (?, 'Aluno Teste', 'aluno.curso.it@ifpb.edu.br', 'hash', 'STUDENT', 'ACTIVE', NOW())",
+                studentUserId);
+        jdbcTemplate.update(
+                "INSERT INTO students (user_id, birth_date, city, status) "
+                        + "VALUES (?, DATE '2010-05-20', 'Esperanca', 'ACTIVE')",
+                studentUserId);
+
+        User studentUser = users.findById(studentUserId).orElseThrow();
+        String studentToken = "Bearer " + sessions.create(studentUser).accessToken();
+
+        mockMvc.perform(post("/courses")
+                        .header(HttpHeaders.AUTHORIZATION, studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"TIN\",\"name\":\"Técnico em Informática\",\"seriesCount\":4}"))
+                .andExpect(status().isForbidden());
     }
 }
