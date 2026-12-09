@@ -15,7 +15,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Testes de integração para verificar que a documentação OpenAPI está desabilitada no perfil production.
  */
-@SpringBootTest
+@SpringBootTest(properties = {
+        "psif.auth.jwt-secret=segredo-de-teste-com-no-minimo-32-bytes",
+        "psif.auth.bootstrap.enabled=false"
+})
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("production")

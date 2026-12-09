@@ -49,14 +49,29 @@ Nomes em UPPER_SNAKE_CASE com prefixo do grupo. `NEXT_PUBLIC_` só para o que o 
 | `NEXT_PUBLIC_APP_URL` | URL pública da aplicação |
 | `API_INTERNAL_URL` | URL do `backend` usada pelo BFF e pelo Orval ao gerar o client |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Nome, usuário e senha do banco; lidas pelo `backend` diretamente no datasource |
+| `AUTH_JWT_SECRET` | Segredo HS256 do token de acesso; obrigatório fora de `dev`, com no mínimo 32 bytes |
+| `AUTH_INITIAL_ADMIN_NAME`, `AUTH_INITIAL_ADMIN_EMAIL`, `AUTH_INITIAL_ADMIN_PASSWORD`, `AUTH_INITIAL_ADMIN_JOB_TITLE` | Dados da primeira conta Psicopedagoga criada na implantação (`RG-27`); usados uma única vez |
+| `AUTH_ACCESS_COOKIE_NAME`, `AUTH_REFRESH_COOKIE_NAME` | Nomes dos cookies `httpOnly` de acesso e renovação, lidos pelo BFF |
+| `AUTH_SESSION_HINT_COOKIE_NAME`, `AUTH_SELECTED_STUDENT_COOKIE_NAME` | Nomes dos cookies `httpOnly` de sessão anterior e de aluno escolhido, lidos pelo BFF (seção 4.1) |
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Usuário e senha do administrador do MinIO |
 | `APP_DOMAIN`, `API_DOMAIN` | Domínios públicos da aplicação e da API em produção |
 
 - `.env.example` da raiz: todas as variáveis, sem valores secretos; toda variável nova entra nele. O `backend` usa este.
 - `.env.example` do `frontend`: só as variáveis que o `frontend` lê.
 - `.env`: valores reais, fora do Git.
-- Variáveis de autenticação ficam para o épico de autenticação.
+- `AUTH_JWT_SECRET` e `AUTH_INITIAL_ADMIN_*` entram no `.env.example` sem valor; as variáveis `AUTH_*_COOKIE_NAME` entram com o valor padrão.
 - Variáveis de conexão do `backend` com o MinIO ficam para o épico de storage.
+
+### 4.1 Cookies da sessão
+
+Todos são `httpOnly`, `SameSite=Lax`, `path=/` e `Secure` em produção. Só o BFF os lê e escreve.
+
+| Cookie (nome padrão) | Validade | Conteúdo e regras |
+| --- | --- | --- |
+| `psif_access_token` | a do token de acesso | Token de acesso do `backend` |
+| `psif_refresh_token` | a do token de renovação | Token de renovação do `backend` |
+| `psif_session_hint` | 30 dias | Marca que o navegador já teve sessão, para mostrar "Sessão encerrada" em vez de mandar direto ao login. Gravado no login e em cada renovação; apagado no Sair |
+| `psif_selected_student` | 2x a validade padrão do token de renovação (4 horas) | Aluno escolhido pelo responsável, no formato `userId.studentId`. Só vale se `userId` for o usuário da sessão e o aluno estiver na lista dele. Renovado junto com a sessão. No login, é mantido quando a requisição traz um `next` seguro (o responsável volta à tela em que estava) e apagado sem ele. Apagado no Sair |
 
 ## 5. Healthchecks
 

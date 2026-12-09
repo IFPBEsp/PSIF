@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { describe, expect, it } from "vitest";
 
 import { isApiError, runAction } from "./action-result";
+import { SESSION_ENDED_TYPE, sessionStateFromError } from "./session-state";
 
 describe("runAction", () => {
   it("wraps successful results", async () => {
@@ -16,6 +17,22 @@ describe("runAction", () => {
         throw error;
       }),
     ).resolves.toEqual({ ok: false, error });
+  });
+
+  it("keeps the problem type of session errors", async () => {
+    const error = {
+      type: SESSION_ENDED_TYPE,
+      title: "Sessão encerrada",
+      status: 401,
+      detail: "Sessão encerrada",
+    };
+
+    const result = await runAction(async () => {
+      throw error;
+    });
+
+    expect(result).toEqual({ ok: false, error });
+    expect(result.ok ? null : sessionStateFromError(result.error)).toBe("session-ended");
   });
 
   it("hides unknown failures behind a generic error", async () => {

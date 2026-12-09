@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Icon, type IconName } from "@/shared/components/icon";
+import { StateTitle } from "@/shared/components/state-title";
 import { cn } from "@/shared/lib/cn";
 
 type EmptyStateProps = Readonly<{
@@ -9,6 +10,7 @@ type EmptyStateProps = Readonly<{
   icon?: IconName;
   action?: ReactNode;
   headingLevel?: 1 | 2;
+  focusTitle?: boolean;
   className?: string;
 }>;
 
@@ -18,10 +20,9 @@ export function EmptyState({
   icon,
   action,
   headingLevel = 2,
+  focusTitle = false,
   className,
 }: EmptyStateProps) {
-  const Heading = headingLevel === 1 ? "h1" : "h2";
-
   return (
     <div
       className={cn(
@@ -35,12 +36,20 @@ export function EmptyState({
         </span>
       ) : null}
       <div className="flex flex-col gap-1">
-        <Heading className="text-h2 text-primary font-semibold">{title}</Heading>
+        <StateTitle
+          headingLevel={headingLevel}
+          focusOnMount={focusTitle}
+          className="text-h2 text-primary font-semibold"
+        >
+          {title}
+        </StateTitle>
         {description ? (
           <p className="text-body text-ink-700 max-w-(--w-form)">{description}</p>
         ) : null}
       </div>
-      {action ? <div className="flex items-center gap-2">{action}</div> : null}
+      {action ? (
+        <div className="flex flex-wrap items-center justify-center gap-2">{action}</div>
+      ) : null}
     </div>
   );
 }

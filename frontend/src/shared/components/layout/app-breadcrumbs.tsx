@@ -14,9 +14,13 @@ import {
 } from "@/shared/components/ui/breadcrumb";
 import { buildBreadcrumbs } from "@/shared/lib/breadcrumbs";
 
-export function AppBreadcrumbs() {
+type AppBreadcrumbsProps = Readonly<{
+  role: string;
+}>;
+
+export function AppBreadcrumbs({ role }: AppBreadcrumbsProps) {
   const pathname = usePathname();
-  const items = buildBreadcrumbs(pathname);
+  const items = buildBreadcrumbs(pathname, role);
 
   if (items.length === 0) {
     return null;

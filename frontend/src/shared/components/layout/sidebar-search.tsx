@@ -4,7 +4,7 @@ import { Input } from "@/shared/components/ui/input";
 
 export function SidebarSearch() {
   return (
-    <div role="search" className="px-3 pb-2">
+    <div role="search" className="px-3 pt-4 pb-2 group-data-[collapsible=icon]:pt-0">
       <div className="relative group-data-[collapsible=icon]:hidden">
         <Icon
           name="psif-busca"

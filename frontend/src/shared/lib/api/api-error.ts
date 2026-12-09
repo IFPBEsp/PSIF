@@ -19,6 +19,7 @@ const DEFAULT_TYPE = "about:blank";
 const DEFAULT_STATUS = 500;
 const DEFAULT_TITLE = "Erro inesperado";
 const DEFAULT_DETAIL = "Não foi possível concluir a operação.";
+const UNAUTHORIZED_STATUS = 401;
 
 export function mapApiError(problem: unknown, status?: number): ApiError {
   const source = isRecord(problem) ? problem : {};
@@ -30,6 +31,10 @@ export function mapApiError(problem: unknown, status?: number): ApiError {
     detail: resolveText(source.detail, DEFAULT_DETAIL),
     ...(isFieldMap(source.fields) ? { fields: source.fields } : {}),
   };
+}
+
+export function isUnauthorizedError(error: unknown): boolean {
+  return isRecord(error) && error.status === UNAUTHORIZED_STATUS;
 }
 
 function resolveText(value: unknown, fallback: string): string {

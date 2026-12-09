@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mapApiError } from "./api-error";
+import { isUnauthorizedError, mapApiError } from "./api-error";
 
 describe("mapApiError", () => {
   it("maps a complete ProblemDetail", () => {
@@ -59,5 +59,37 @@ describe("mapApiError", () => {
     const error = mapApiError({ fields: { count: 1 } });
 
     expect(error.fields).toBeUndefined();
+  });
+
+  it("maps a 404 for an out-of-scope student as not found", () => {
+    const error = mapApiError(
+      {
+        type: "about:blank",
+        title: "Recurso não encontrado",
+        status: 404,
+        detail: "Aluno não encontrado.",
+        instance: "/students/00000000-0000-0000-0000-000000000000",
+      },
+      404,
+    );
+
+    expect(error.status).toBe(404);
+    expect(error.title).toBe("Recurso não encontrado");
+    expect(error.detail).toBe("Aluno não encontrado.");
+    expect(error.type).toBe("about:blank");
+  });
+});
+
+describe("isUnauthorizedError", () => {
+  it("recognizes an error with status 401", () => {
+    expect(isUnauthorizedError({ status: 401, type: "about:blank" })).toBe(true);
+  });
+
+  it("ignores other statuses and values without status", () => {
+    expect(isUnauthorizedError({ status: 403 })).toBe(false);
+    expect(isUnauthorizedError({ status: "401" })).toBe(false);
+    expect(isUnauthorizedError(new Error("401"))).toBe(false);
+    expect(isUnauthorizedError(null)).toBe(false);
+    expect(isUnauthorizedError(undefined)).toBe(false);
   });
 });
