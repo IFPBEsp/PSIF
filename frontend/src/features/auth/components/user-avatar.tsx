@@ -1,5 +1,4 @@
-import { initialsFromName } from "@/features/auth/lib/identity";
-import { cn } from "@/shared/lib/cn";
+import { Avatar } from "@/shared/components/avatar";
 
 type UserAvatarProps = {
   name: string;
@@ -7,15 +6,5 @@ type UserAvatarProps = {
 };
 
 export function UserAvatar({ name, className }: UserAvatarProps) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "bg-sky-300 text-primary text-caption flex size-(--sp-8) shrink-0 items-center justify-center rounded-full font-semibold",
-        className,
-      )}
-    >
-      {initialsFromName(name)}
-    </span>
-  );
+  return <Avatar name={name} decorative className={className} />;
 }
