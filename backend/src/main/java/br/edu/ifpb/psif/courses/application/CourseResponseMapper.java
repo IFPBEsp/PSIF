@@ -1,7 +1,7 @@
 package br.edu.ifpb.psif.courses.application;
 
 import br.edu.ifpb.psif.courses.domain.Course;
-import br.edu.ifpb.psif.courses.web.AuditActorResponse;
+import br.edu.ifpb.psif.shared.audit.AuditActorResponse;
 import br.edu.ifpb.psif.courses.web.CourseResponse;
 import br.edu.ifpb.psif.shared.audit.ActorReference;
 

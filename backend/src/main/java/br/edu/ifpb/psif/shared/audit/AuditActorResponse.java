@@ -1,4 +1,4 @@
-package br.edu.ifpb.psif.courses.web;
+package br.edu.ifpb.psif.shared.audit;
 
 import java.util.UUID;
 

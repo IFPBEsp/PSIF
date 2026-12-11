@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import br.edu.ifpb.psif.shared.audit.AuditActorResponse;
 
 /**
  * Curso devolvido pela API, com os dados de auditoria.
@@ -31,7 +32,8 @@ public record CourseResponse(
                 requiredMode = Schema.RequiredMode.REQUIRED) String status,
         @Schema(description = "Instante da criação, em UTC", requiredMode = Schema.RequiredMode.REQUIRED)
         Instant createdAt,
-        @Schema(description = "Quem criou o curso", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Quem criou o curso; nulo em registros sem autor registrado", nullable = true,
+                requiredMode = Schema.RequiredMode.REQUIRED)
         AuditActorResponse createdBy,
         @Schema(description = "Instante da última edição, em UTC; nulo se nunca foi editado", nullable = true,
                 requiredMode = Schema.RequiredMode.REQUIRED) Instant updatedAt,
