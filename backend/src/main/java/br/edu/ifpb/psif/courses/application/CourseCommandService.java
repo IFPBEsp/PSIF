@@ -2,6 +2,7 @@ package br.edu.ifpb.psif.courses.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ import br.edu.ifpb.psif.courses.web.CourseResponse;
 import br.edu.ifpb.psif.shared.error.BusinessRuleException;
 import br.edu.ifpb.psif.shared.error.ConflictException;
 import br.edu.ifpb.psif.shared.error.ResourceNotFoundException;
+import br.edu.ifpb.psif.shared.error.UniqueViolationTranslator;
 
 /**
  * Caso de uso de cadastro, edição, inativação e reativação de cursos (T20).
@@ -35,8 +37,9 @@ public class CourseCommandService {
             "Já existe um curso com este nome. Use outro nome e salve de novo.";
     private static final String INACTIVATE_WITH_ACTIVE_CLASSES_MESSAGE =
             "Este curso tem turmas ativas. Inative as turmas antes de inativar o curso.";
-    private static final String CODE_INDEX_NAME = "uk_courses_code";
-    private static final String NAME_INDEX_NAME = "uk_courses_name";
+    private static final UniqueViolationTranslator UNIQUE_VIOLATIONS = UniqueViolationTranslator.of(Map.of(
+            "uk_courses_code", new UniqueViolationTranslator.FieldConflict("code", DUPLICATE_CODE_MESSAGE),
+            "uk_courses_name", new UniqueViolationTranslator.FieldConflict("name", DUPLICATE_NAME_MESSAGE)));
 
     private final CourseRepository courseRepository;
     private final ActiveClassGradeQuery activeClassGradeQuery;
@@ -159,31 +162,8 @@ public class CourseCommandService {
         try {
             return courseRepository.saveAndFlush(course);
         } catch (DataIntegrityViolationException ex) {
-            throw translateConstraintViolation(ex);
+            throw UNIQUE_VIOLATIONS.translate(ex);
         }
-    }
-
-    private RuntimeException translateConstraintViolation(DataIntegrityViolationException ex) {
-        String details = collectMessages(ex);
-        if (details.contains(CODE_INDEX_NAME)) {
-            return new ConflictException("code", DUPLICATE_CODE_MESSAGE);
-        }
-        if (details.contains(NAME_INDEX_NAME)) {
-            return new ConflictException("name", DUPLICATE_NAME_MESSAGE);
-        }
-        return ex;
-    }
-
-    private static String collectMessages(Throwable throwable) {
-        StringBuilder sb = new StringBuilder();
-        Throwable current = throwable;
-        while (current != null) {
-            if (current.getMessage() != null) {
-                sb.append(current.getMessage().toLowerCase()).append('\n');
-            }
-            current = current.getCause();
-        }
-        return sb.toString();
     }
 
     private CourseResponse reloadWithActors(UUID id) {
