@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.edu.ifpb.psif.courses.domain.ActiveClassGradeQuery;
 import br.edu.ifpb.psif.courses.domain.Course;
 import br.edu.ifpb.psif.courses.infrastructure.CourseRepository;
+import br.edu.ifpb.psif.courses.infrastructure.CourseSpecifications;
 import br.edu.ifpb.psif.courses.web.CourseRequest;
 import br.edu.ifpb.psif.courses.web.CourseResponse;
 import br.edu.ifpb.psif.shared.error.BusinessRuleException;
@@ -146,10 +147,10 @@ public class CourseCommandService {
     }
 
     private void ensureUnique(String code, String name, UUID excludeId) {
-        if (courseRepository.existsDuplicateCode(code, excludeId)) {
+        if (courseRepository.exists(CourseSpecifications.codeEqualsIgnoringCase(code, excludeId))) {
             throw new ConflictException("code", DUPLICATE_CODE_MESSAGE);
         }
-        if (courseRepository.existsDuplicateName(name, excludeId)) {
+        if (courseRepository.exists(CourseSpecifications.nameEqualsIgnoringCaseAndAccent(name, excludeId))) {
             throw new ConflictException("name", DUPLICATE_NAME_MESSAGE);
         }
     }

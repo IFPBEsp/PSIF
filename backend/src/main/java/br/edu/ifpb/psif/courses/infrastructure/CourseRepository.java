@@ -19,34 +19,41 @@ import org.springframework.data.repository.query.Param;
 import br.edu.ifpb.psif.courses.domain.Course;
 
 /**
- * Repositório JPA de cursos com carregamento dos autores de auditoria em lote,
- * bloqueio pessimista para regras dependentes de turma e consultas de unicidade.
+ * Acesso aos dados de cursos.
+ * <p>
+ * Filtros combináveis e verificações de unicidade usam {@link CourseSpecifications}, em vez de um método por
+ * combinação.
  */
 public interface CourseRepository extends JpaRepository<Course, UUID>, JpaSpecificationExecutor<Course> {
 
+    /**
+     * Lista cursos carregando quem criou e quem editou na mesma consulta, sem N+1.
+     *
+     * @param spec filtros, ou nulo para listar todos
+     * @param pageable paginação e ordenação
+     * @return página de cursos
+     */
     @Override
     @EntityGraph(attributePaths = {"createdBy", "updatedBy"})
     Page<Course> findAll(@Nullable Specification<Course> spec, Pageable pageable);
 
+    /**
+     * Busca um curso carregando quem criou e quem editou.
+     *
+     * @param id identificador do curso
+     * @return o curso, se existir
+     */
     @Override
     @EntityGraph(attributePaths = {"createdBy", "updatedBy"})
     Optional<Course> findById(UUID id);
 
+    /**
+     * Busca um curso bloqueando a linha até o fim da transação.
+     *
+     * @param id identificador do curso
+     * @return o curso, se existir
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Course c WHERE c.id = :id")
     Optional<Course> findByIdForUpdate(@Param("id") UUID id);
-
-    @Query("""
-            SELECT COUNT(c) > 0 FROM Course c
-            WHERE LOWER(c.code) = LOWER(:code)
-              AND (:excludeId IS NULL OR c.id <> :excludeId)
-            """)
-    boolean existsDuplicateCode(@Param("code") String code, @Param("excludeId") @Nullable UUID excludeId);
-
-    @Query("""
-            SELECT COUNT(c) > 0 FROM Course c
-            WHERE LOWER(FUNCTION('immutable_unaccent', c.name)) = LOWER(FUNCTION('immutable_unaccent', :name))
-              AND (:excludeId IS NULL OR c.id <> :excludeId)
-            """)
-    boolean existsDuplicateName(@Param("name") String name, @Param("excludeId") @Nullable UUID excludeId);
 }
