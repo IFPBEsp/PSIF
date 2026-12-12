@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -31,6 +34,7 @@ import br.edu.ifpb.psif.TestcontainersConfiguration;
 import br.edu.ifpb.psif.auth.application.SessionService;
 import br.edu.ifpb.psif.users.domain.User;
 import br.edu.ifpb.psif.users.domain.UserRepository;
+import br.edu.ifpb.psif.users.domain.UserRole;
 
 /**
  * Testes de integração das rotas HTTP de cursos com MockMvc e PostgreSQL real.
@@ -89,6 +93,7 @@ class CourseControllerIT {
                 .andExpect(jsonPath("$.seriesCount").value(4))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.createdBy.id").value(actorId.toString()))
+                .andExpect(jsonPath("$.createdBy.name").value("Psicopedagoga Teste"))
                 .andExpect(jsonPath("$.updatedAt", nullValue()))
                 .andExpect(jsonPath("$.updatedBy", nullValue()))
                 .andReturn()
@@ -220,27 +225,60 @@ class CourseControllerIT {
     }
 
     @Test
-    void shouldReturn401WhenUnauthenticatedAnd403WhenUserLacksPermission() throws Exception {
+    void shouldReturn401WhenUnauthenticated() throws Exception {
         mockMvc.perform(get("/courses"))
                 .andExpect(status().isUnauthorized());
+    }
 
-        UUID studentUserId = UUID.randomUUID();
-        jdbcTemplate.update(
-                "INSERT INTO users (id, name, email, password_hash, role, status, first_access_completed_at) "
-                        + "VALUES (?, 'Aluno Teste', 'aluno.curso.it@ifpb.edu.br', 'hash', 'STUDENT', 'ACTIVE', NOW())",
-                studentUserId);
-        jdbcTemplate.update(
-                "INSERT INTO students (user_id, birth_date, city, status) "
-                        + "VALUES (?, DATE '2010-05-20', 'Esperanca', 'ACTIVE')",
-                studentUserId);
-
-        User studentUser = users.findById(studentUserId).orElseThrow();
-        String studentToken = "Bearer " + sessions.create(studentUser).accessToken();
+    @ParameterizedTest
+    @EnumSource(value = UserRole.class, names = {"TEACHER", "STUDENT", "GUARDIAN"})
+    void shouldReturn403WhenAuthenticatedUserLacksCoursePermissions(UserRole role) throws Exception {
+        UUID roleUserId = insertActiveUserWithRoleLink(role);
+        User roleUser = users.findById(roleUserId).orElseThrow();
+        String token = "Bearer " + sessions.create(roleUser).accessToken();
 
         mockMvc.perform(post("/courses")
-                        .header(HttpHeaders.AUTHORIZATION, studentToken)
+                        .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"TIN\",\"name\":\"Técnico em Informática\",\"seriesCount\":4}"))
                 .andExpect(status().isForbidden());
+    }
+
+    private UUID insertActiveUserWithRoleLink(UserRole role) {
+        UUID userId = UUID.randomUUID();
+        String suffix = userId.toString().substring(0, 8);
+        jdbcTemplate.update(
+                "INSERT INTO users (id, name, email, password_hash, role, status, first_access_completed_at) "
+                        + "VALUES (?, ?, ?, 'hash', ?, 'ACTIVE', NOW())",
+                userId, "Usuário " + role.name(), role.name().toLowerCase() + "." + suffix + "@ifpb.edu.br", role.name());
+
+        switch (role) {
+            case TEACHER -> jdbcTemplate.update(
+                    "INSERT INTO teachers (user_id, status) VALUES (?, 'ACTIVE')", userId);
+            case STUDENT -> jdbcTemplate.update(
+                    "INSERT INTO students (user_id, birth_date, city, status) VALUES (?, ?, 'Esperanca', 'ACTIVE')",
+                    userId, LocalDate.now().minusYears(16));
+            case GUARDIAN -> {
+                UUID studentUserId = UUID.randomUUID();
+                jdbcTemplate.update(
+                        "INSERT INTO users (id, name, email, password_hash, role, status, first_access_completed_at) "
+                                + "VALUES (?, 'Aluno Vinculado', ?, 'hash', 'STUDENT', 'ACTIVE', NOW())",
+                        studentUserId, "aluno." + suffix + "@ifpb.edu.br");
+                UUID studentId = jdbcTemplate.queryForObject(
+                        "INSERT INTO students (user_id, birth_date, city, status) "
+                                + "VALUES (?, ?, 'Esperanca', 'ACTIVE') RETURNING id",
+                        UUID.class, studentUserId, LocalDate.now().minusYears(15));
+                UUID guardianId = jdbcTemplate.queryForObject(
+                        "INSERT INTO guardians (user_id, name, relationship, phone) "
+                                + "VALUES (?, 'Responsável Teste', 'MOTHER', '(83) 99999-0000') RETURNING id",
+                        UUID.class, userId);
+                jdbcTemplate.update(
+                        "INSERT INTO student_guardians (student_id, guardian_id) VALUES (?, ?)",
+                        studentId, guardianId);
+            }
+            default -> throw new IllegalArgumentException("Perfil não esperado no teste de 403: " + role);
+        }
+
+        return userId;
     }
 }
