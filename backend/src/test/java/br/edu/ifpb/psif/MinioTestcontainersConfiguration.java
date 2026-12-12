@@ -11,8 +11,6 @@ import org.testcontainers.containers.MinIOContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class MinioTestcontainersConfiguration {
 
-    private static final String MINIO_IMAGE = "minio/minio:RELEASE.2023-09-04T19-57-37Z";
-
     /**
      * Provê o contêiner do MinIO.
      *
@@ -20,7 +18,7 @@ public class MinioTestcontainersConfiguration {
      */
     @Bean
     public MinIOContainer minioContainer() {
-        return new MinIOContainer(MINIO_IMAGE);
+        return MinioTestContainers.create();
     }
 
     /**

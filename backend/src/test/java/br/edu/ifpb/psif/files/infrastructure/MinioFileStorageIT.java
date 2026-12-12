@@ -12,6 +12,7 @@ import org.testcontainers.containers.MinIOContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import br.edu.ifpb.psif.MinioTestContainers;
 import br.edu.ifpb.psif.shared.error.ExternalIntegrationException;
 import br.edu.ifpb.psif.shared.error.ResourceNotFoundException;
 
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MinioFileStorageIT {
 
     @Container
-    private static final MinIOContainer MINIO = new MinIOContainer("minio/minio:RELEASE.2023-09-04T19-57-37Z");
+    private static final MinIOContainer MINIO = MinioTestContainers.create();
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2, 3};
 
