@@ -54,13 +54,15 @@ Nomes em UPPER_SNAKE_CASE com prefixo do grupo. `NEXT_PUBLIC_` só para o que o 
 | `AUTH_ACCESS_COOKIE_NAME`, `AUTH_REFRESH_COOKIE_NAME` | Nomes dos cookies `httpOnly` de acesso e renovação, lidos pelo BFF |
 | `AUTH_SESSION_HINT_COOKIE_NAME`, `AUTH_SELECTED_STUDENT_COOKIE_NAME` | Nomes dos cookies `httpOnly` de sessão anterior e de aluno escolhido, lidos pelo BFF (seção 4.1) |
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | Usuário e senha do administrador do MinIO |
+| `STORAGE_ENDPOINT`, `STORAGE_BUCKET` | Endereço interno do MinIO e bucket privado dos arquivos, lidos pelo `backend`; padrão `http://minio:9000` e `psif-files` |
+| `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY` | Credenciais do `backend` no MinIO; nos composes, o padrão é `MINIO_ROOT_USER` e `MINIO_ROOT_PASSWORD` |
 | `APP_DOMAIN`, `API_DOMAIN` | Domínios públicos da aplicação e da API em produção |
 
 - `.env.example` da raiz: todas as variáveis, sem valores secretos; toda variável nova entra nele. O `backend` usa este.
 - `.env.example` do `frontend`: só as variáveis que o `frontend` lê.
 - `.env`: valores reais, fora do Git.
 - `AUTH_JWT_SECRET` e `AUTH_INITIAL_ADMIN_*` entram no `.env.example` sem valor; as variáveis `AUTH_*_COOKIE_NAME` entram com o valor padrão.
-- Variáveis de conexão do `backend` com o MinIO ficam para o épico de storage.
+- `STORAGE_*` entram no `.env.example` sem valor. Só o `backend` fala com o MinIO; o navegador baixa e envia arquivos pelo BFF (`/api/files`).
 
 ### 4.1 Cookies da sessão
 

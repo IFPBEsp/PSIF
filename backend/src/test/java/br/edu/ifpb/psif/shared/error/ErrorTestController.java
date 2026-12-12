@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Controller
@@ -50,6 +51,11 @@ class ErrorTestController {
     @GetMapping("/conflict")
     void conflict() {
         throw new ConflictException("Registro já cadastrado.");
+    }
+
+    @PostMapping("/upload-too-large")
+    void uploadTooLarge() {
+        throw new MaxUploadSizeExceededException(1024L);
     }
 
     @GetMapping("/business-rule")

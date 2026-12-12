@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { initialsFromName, roleLabel, userDisplayRole } from "./identity";
+import { roleLabel, userDisplayRole } from "./identity";
 
 describe("identity", () => {
   it("translates the known roles", () => {
@@ -19,11 +19,5 @@ describe("identity", () => {
       "Psicopedagoga",
     );
     expect(userDisplayRole({ role: "PSYCHOPEDAGOGUE", jobTitle: "  " })).toBe("Psicopedagoga");
-  });
-
-  it("builds initials from the first and last names", () => {
-    expect(initialsFromName("Ana Paula de Souza")).toBe("AS");
-    expect(initialsFromName("Ana")).toBe("A");
-    expect(initialsFromName("  ")).toBe("?");
   });
 });
