@@ -17,6 +17,7 @@ Estado do backend na base (`dev`):
 - Os parâmetros se chamam `q`, `status`, `page`, `size` e `sort`, e os campos do curso, em inglês como no banco: `code`, `name`, `seriesCount`.
 - Editar um curso inativo é permitido, e a edição não muda a situação.
 - Inativar e reativar atualizam `updatedAt` e `updatedBy`. Repetir a operação é sucesso sem mudança.
+- `PUT` sem nenhuma alteração também grava "Editado em", assim como inativar e reativar, porque são mudanças de estado do cadastro (RG-15). Decisão mantida: o PRD não pede detecção de edição idêntica, e comparar valores no serviço acrescentaria regra sem exigência. Alternativa rejeitada: ignorar o `PUT` idêntico.
 - A sigla é guardada como foi digitada, sem espaços nas pontas.
 - Na mensagem da RN-04, o primeiro `{série}` vira "3ª série" e o segundo, o número "3".
 - Os textos de "nome repetido" e de "nome com mais de 150 caracteres" não estão na seção 9 do PRD. Entram como texto provisório, no padrão da sigla.
