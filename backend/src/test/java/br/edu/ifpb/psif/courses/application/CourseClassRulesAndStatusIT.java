@@ -18,12 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifpb.psif.DatabaseTestSupport;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
-import br.edu.ifpb.psif.courses.web.CourseRequest;
-import br.edu.ifpb.psif.courses.web.CourseResponse;
+import br.edu.ifpb.psif.courses.domain.Course;
 import br.edu.ifpb.psif.shared.error.BusinessRuleException;
+import br.edu.ifpb.psif.shared.status.RecordStatus;
 
 /**
- * Testes de integração de RN-03, RN-04, inativação, reativação e visibilidade na listagem.
+ * Testes de integração das regras de cursos que dependem de turmas (RN-03 e RN-04) e da situação.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -46,17 +46,15 @@ class CourseClassRulesAndStatusIT {
     @Test
     void shouldRejectReducingSeriesCountBelowHighestActiveClassGradeAndAllowCompatibleReduction() {
         UUID actorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "psico@ifpb.edu.br");
-        CourseResponse created = commandService.create(
-                new CourseRequest("TIN", "Técnico em Informática", 4), actorId);
-
-        DatabaseTestSupport.insertClass(jdbcTemplate, created.id(), 2, 2026);
-        DatabaseTestSupport.insertClass(jdbcTemplate, created.id(), 3, 2026);
+        Course created = commandService.create(new SaveCourseCommand("TIN", "Técnico em Informática", 4), actorId);
+        DatabaseTestSupport.insertClass(jdbcTemplate, created.getId(), 2, 2026);
+        DatabaseTestSupport.insertClass(jdbcTemplate, created.getId(), 3, 2026);
         jdbcTemplate.update(
                 "INSERT INTO school_classes (course_id, grade, school_year, status) VALUES (?, 4, 2025, 'INACTIVE')",
-                created.id());
+                created.getId());
 
         assertThatThrownBy(() -> commandService.update(
-                created.id(), new CourseRequest("TIN", "Técnico em Informática", 2), actorId))
+                created.getId(), new SaveCourseCommand("TIN", "Técnico em Informática", 2), actorId))
                 .isInstanceOf(BusinessRuleException.class)
                 .satisfies(ex -> {
                     BusinessRuleException bre = (BusinessRuleException) ex;
@@ -65,21 +63,22 @@ class CourseClassRulesAndStatusIT {
                     assertThat(bre.getFields()).containsEntry("seriesCount", bre.getDetail());
                 });
 
-        CourseResponse updated = commandService.update(
-                created.id(), new CourseRequest("TIN", "Técnico em Informática", 3), actorId);
-        assertThat(updated.seriesCount()).isEqualTo(3);
+        Course updated = commandService.update(
+                created.getId(), new SaveCourseCommand("TIN", "Técnico em Informática", 3), actorId);
+
+        assertThat(updated.getSeriesCount()).isEqualTo(3);
     }
 
     @Test
     void shouldRejectInactivatingCourseWithActiveClassesAndAllowWhenNoneActive() {
         UUID creatorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "criadora@ifpb.edu.br");
         UUID editorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "editora@ifpb.edu.br");
-        CourseResponse created = commandService.create(
-                new CourseRequest("TIN", "Técnico em Informática", 4), creatorId);
+        Course created = commandService.create(new SaveCourseCommand("TIN", "Técnico em Informática", 4), creatorId);
+        UUID courseId = created.getId();
+        Instant createdAt = created.getCreatedAt();
+        UUID classId = DatabaseTestSupport.insertClass(jdbcTemplate, courseId, 2, 2026);
 
-        UUID classId = DatabaseTestSupport.insertClass(jdbcTemplate, created.id(), 2, 2026);
-
-        assertThatThrownBy(() -> commandService.inactivate(created.id(), editorId))
+        assertThatThrownBy(() -> commandService.inactivate(courseId, editorId))
                 .isInstanceOf(BusinessRuleException.class)
                 .satisfies(ex -> {
                     BusinessRuleException bre = (BusinessRuleException) ex;
@@ -90,41 +89,42 @@ class CourseClassRulesAndStatusIT {
 
         jdbcTemplate.update("UPDATE school_classes SET status = 'INACTIVE' WHERE id = ?", classId);
 
-        CourseResponse inactivated = commandService.inactivate(created.id(), editorId);
-        Instant firstInactivatedAt = inactivated.updatedAt();
-        assertThat(inactivated.status()).isEqualTo("INACTIVE");
-        assertThat(inactivated.createdAt()).isEqualTo(created.createdAt());
-        assertThat(inactivated.createdBy().id()).isEqualTo(creatorId);
-        assertThat(inactivated.updatedAt()).isNotNull();
-        assertThat(inactivated.updatedBy().id()).isEqualTo(editorId);
+        Course inactivated = commandService.inactivate(courseId, editorId);
+        Instant firstInactivatedAt = inactivated.getUpdatedAt();
+
+        assertThat(inactivated.getStatus()).isEqualTo(RecordStatus.INACTIVE);
+        assertThat(inactivated.getCreatedAt()).isEqualTo(createdAt);
+        assertThat(inactivated.getCreatedBy().getId()).isEqualTo(creatorId);
+        assertThat(inactivated.getUpdatedAt()).isNotNull();
+        assertThat(inactivated.getUpdatedBy().getId()).isEqualTo(editorId);
 
         // Repetir inativação não altera updatedAt/updatedBy
         entityManager.clear();
-        CourseResponse repeatedInactivate = commandService.inactivate(created.id(), creatorId);
-        assertThat(repeatedInactivate.updatedAt()).isEqualTo(firstInactivatedAt);
-        assertThat(repeatedInactivate.updatedBy().id()).isEqualTo(editorId);
+        Course repeatedInactivate = commandService.inactivate(courseId, creatorId);
+        assertThat(repeatedInactivate.getUpdatedAt()).isEqualTo(firstInactivatedAt);
+        assertThat(repeatedInactivate.getUpdatedBy().getId()).isEqualTo(editorId);
 
         // Some de ATIVOS e aparece em INATIVOS e TODOS com o mesmo id e criação
-        assertThat(queryService.list(null, "ATIVOS", 0, 20, null).content()).isEmpty();
-        assertThat(queryService.list(null, "INATIVOS", 0, 20, null).content())
+        assertThat(queryService.list(null, "ATIVOS", 0, 20, null).getContent()).isEmpty();
+        assertThat(queryService.list(null, "INATIVOS", 0, 20, null).getContent())
                 .singleElement()
                 .satisfies(item -> {
-                    assertThat(item.id()).isEqualTo(created.id());
-                    assertThat(item.createdAt()).isEqualTo(created.createdAt());
+                    assertThat(item.getId()).isEqualTo(courseId);
+                    assertThat(item.getCreatedAt()).isEqualTo(createdAt);
                 });
-        assertThat(queryService.list(null, "TODOS", 0, 20, null).content())
-                .extracting(CourseResponse::id)
-                .containsExactly(created.id());
+        assertThat(queryService.list(null, "TODOS", 0, 20, null).getContent())
+                .extracting(Course::getId)
+                .containsExactly(courseId);
 
         // Reativar volta para ACTIVE e repetições não alteram auditoria
-        CourseResponse reactivated = commandService.reactivate(created.id(), creatorId);
-        Instant reactivatedAt = reactivated.updatedAt();
-        assertThat(reactivated.status()).isEqualTo("ACTIVE");
-        assertThat(reactivated.updatedBy().id()).isEqualTo(creatorId);
+        Course reactivated = commandService.reactivate(courseId, creatorId);
+        Instant reactivatedAt = reactivated.getUpdatedAt();
+        assertThat(reactivated.getStatus()).isEqualTo(RecordStatus.ACTIVE);
+        assertThat(reactivated.getUpdatedBy().getId()).isEqualTo(creatorId);
 
         entityManager.clear();
-        CourseResponse repeatedReactivate = commandService.reactivate(created.id(), editorId);
-        assertThat(repeatedReactivate.updatedAt()).isEqualTo(reactivatedAt);
-        assertThat(repeatedReactivate.updatedBy().id()).isEqualTo(creatorId);
+        Course repeatedReactivate = commandService.reactivate(courseId, editorId);
+        assertThat(repeatedReactivate.getUpdatedAt()).isEqualTo(reactivatedAt);
+        assertThat(repeatedReactivate.getUpdatedBy().getId()).isEqualTo(creatorId);
     }
 }

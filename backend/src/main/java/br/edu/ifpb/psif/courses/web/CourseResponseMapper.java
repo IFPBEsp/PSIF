@@ -1,12 +1,11 @@
-package br.edu.ifpb.psif.courses.application;
+package br.edu.ifpb.psif.courses.web;
 
 import br.edu.ifpb.psif.courses.domain.Course;
-import br.edu.ifpb.psif.shared.audit.AuditActorResponse;
-import br.edu.ifpb.psif.courses.web.CourseResponse;
 import br.edu.ifpb.psif.shared.audit.ActorReference;
+import br.edu.ifpb.psif.shared.audit.AuditActorResponse;
 
 /**
- * Converte {@link Course} para o contrato de resposta da API.
+ * Converte o curso do domínio na resposta da API.
  */
 public final class CourseResponseMapper {
 
@@ -14,10 +13,10 @@ public final class CourseResponseMapper {
     }
 
     /**
-     * Mapeia a entidade e seus autores carregados para {@link CourseResponse}.
+     * Monta a resposta de um curso, com quem criou e quem editou por último.
      *
-     * @param course curso persistido
-     * @return resposta formatada
+     * @param course curso com os autores já carregados
+     * @return resposta da API
      */
     public static CourseResponse toResponse(Course course) {
         return new CourseResponse(

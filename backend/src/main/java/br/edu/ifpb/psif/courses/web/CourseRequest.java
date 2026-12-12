@@ -8,6 +8,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import br.edu.ifpb.psif.courses.application.SaveCourseCommand;
+
 /**
  * Dados enviados para cadastrar ou editar um curso.
  *
@@ -49,5 +51,14 @@ public record CourseRequest(
      */
     public String trimmedName() {
         return name == null ? null : name.trim();
+    }
+
+    /**
+     * Converte os dados recebidos no comando da camada de aplicação.
+     *
+     * @return comando com sigla e nome sem espaços nas pontas
+     */
+    public SaveCourseCommand toCommand() {
+        return new SaveCourseCommand(trimmedCode(), trimmedName(), seriesCount);
     }
 }

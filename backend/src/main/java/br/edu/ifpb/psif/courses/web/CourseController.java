@@ -80,7 +80,8 @@ public class CourseController {
                     schema = @Schema(allowableValues = {"code,asc"}, defaultValue = "code,asc"))
             @RequestParam(defaultValue = "code,asc") String sort) {
 
-        return ResponseEntity.ok(queryService.list(q, status, page, size, sort));
+        return ResponseEntity.ok(PageResponse.from(
+                queryService.list(q, status, page, size, sort).map(CourseResponseMapper::toResponse)));
     }
 
     /**
@@ -99,7 +100,7 @@ public class CourseController {
                 content = @Content(mediaType = PROBLEM_JSON, schema = @Schema(implementation = ProblemDetail.class)))
     })
     public ResponseEntity<CourseResponse> getCourse(@PathVariable UUID id) {
-        return ResponseEntity.ok(queryService.getById(id));
+        return ResponseEntity.ok(CourseResponseMapper.toResponse(queryService.getById(id)));
     }
 
     /**
@@ -122,7 +123,8 @@ public class CourseController {
     public ResponseEntity<CourseResponse> createCourse(
             @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
             @Valid @RequestBody CourseRequest request) {
-        CourseResponse created = commandService.create(request, authentication.user().getId());
+        CourseResponse created = CourseResponseMapper.toResponse(
+                commandService.create(request.toCommand(), authentication.user().getId()));
         return ResponseEntity.created(URI.create("/courses/" + created.id())).body(created);
     }
 
@@ -151,7 +153,8 @@ public class CourseController {
             @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
             @PathVariable UUID id,
             @Valid @RequestBody CourseRequest request) {
-        return ResponseEntity.ok(commandService.update(id, request, authentication.user().getId()));
+        return ResponseEntity.ok(CourseResponseMapper.toResponse(
+                commandService.update(id, request.toCommand(), authentication.user().getId())));
     }
 
     /**
@@ -174,7 +177,8 @@ public class CourseController {
     public ResponseEntity<CourseResponse> inactivateCourse(
             @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
             @PathVariable UUID id) {
-        return ResponseEntity.ok(commandService.inactivate(id, authentication.user().getId()));
+        return ResponseEntity.ok(CourseResponseMapper.toResponse(
+                commandService.inactivate(id, authentication.user().getId())));
     }
 
     /**
@@ -195,6 +199,7 @@ public class CourseController {
     public ResponseEntity<CourseResponse> reactivateCourse(
             @Parameter(hidden = true) @AuthenticationPrincipal SessionAuthentication authentication,
             @PathVariable UUID id) {
-        return ResponseEntity.ok(commandService.reactivate(id, authentication.user().getId()));
+        return ResponseEntity.ok(CourseResponseMapper.toResponse(
+                commandService.reactivate(id, authentication.user().getId())));
     }
 }

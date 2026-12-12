@@ -17,18 +17,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifpb.psif.DatabaseTestSupport;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
-import br.edu.ifpb.psif.courses.web.CourseResponse;
+import br.edu.ifpb.psif.courses.domain.Course;
 import br.edu.ifpb.psif.shared.error.FieldValidationException;
-import br.edu.ifpb.psif.shared.pagination.PageResponse;
 
 /**
- * Testes de integração da listagem e consulta de cursos contra PostgreSQL real.
+ * Testes de integração da listagem de cursos com PostgreSQL real.
  */
 @SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @Import(TestcontainersConfiguration.class)
@@ -55,36 +55,33 @@ class CourseQueryServiceIT {
             String code = String.format("C%02d", i);
             insertCourseWithAudit(code, "Curso " + code, 3, "ACTIVE", actorId, actorId);
         }
-
         entityManager.flush();
         entityManager.clear();
 
         Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
         stats.clear();
 
-        PageResponse<CourseResponse> firstPage = queryService.list(null, null, 0, 20, "code,asc");
+        Page<Course> firstPage = queryService.list(null, null, 0, 20, "code,asc");
         long statementsAfterFirstPage = stats.getPrepareStatementCount();
+        Page<Course> secondPage = queryService.list(null, null, 1, 20, "code,asc");
 
-        PageResponse<CourseResponse> secondPage = queryService.list(null, null, 1, 20, "code,asc");
-
-        assertThat(firstPage.content()).hasSize(20);
-        assertThat(firstPage.page()).isZero();
-        assertThat(firstPage.size()).isEqualTo(20);
-        assertThat(firstPage.totalElements()).isEqualTo(25);
-        assertThat(firstPage.totalPages()).isEqualTo(2);
-        assertThat(firstPage.content().getFirst().code()).isEqualTo("C01");
-        assertThat(firstPage.content().getLast().code()).isEqualTo("C20");
-        assertThat(firstPage.content().getFirst().createdBy().name()).isEqualTo("Psicopedagoga Teste");
-        assertThat(firstPage.content().getFirst().updatedBy().name()).isEqualTo("Psicopedagoga Teste");
-
+        assertThat(firstPage.getContent()).hasSize(20);
+        assertThat(firstPage.getNumber()).isZero();
+        assertThat(firstPage.getSize()).isEqualTo(20);
+        assertThat(firstPage.getTotalElements()).isEqualTo(25);
+        assertThat(firstPage.getTotalPages()).isEqualTo(2);
+        assertThat(firstPage.getContent().getFirst().getCode()).isEqualTo("C01");
+        assertThat(firstPage.getContent().getLast().getCode()).isEqualTo("C20");
+        assertThat(firstPage.getContent().getFirst().getCreatedBy().getName()).isEqualTo("Psicopedagoga Teste");
+        assertThat(firstPage.getContent().getFirst().getUpdatedBy().getName()).isEqualTo("Psicopedagoga Teste");
         // Evita N+1: apenas o SELECT da página e o SELECT de contagem
         assertThat(statementsAfterFirstPage).isLessThanOrEqualTo(2L);
 
-        assertThat(secondPage.content()).hasSize(5);
-        assertThat(secondPage.page()).isEqualTo(1);
-        assertThat(secondPage.totalElements()).isEqualTo(25);
-        assertThat(secondPage.content().getFirst().code()).isEqualTo("C21");
-        assertThat(secondPage.content().getLast().code()).isEqualTo("C25");
+        assertThat(secondPage.getContent()).hasSize(5);
+        assertThat(secondPage.getNumber()).isEqualTo(1);
+        assertThat(secondPage.getTotalElements()).isEqualTo(25);
+        assertThat(secondPage.getContent().getFirst().getCode()).isEqualTo("C21");
+        assertThat(secondPage.getContent().getLast().getCode()).isEqualTo("C25");
     }
 
     @Test
@@ -94,11 +91,11 @@ class CourseQueryServiceIT {
         insertCourseWithAudit("TPG", "Técnico 100% Presencial", 3, "ACTIVE", actorId, null);
         insertCourseWithAudit("TAD", "Técnico em Administração", 3, "ACTIVE", actorId, null);
 
-        PageResponse<CourseResponse> byAccentlessName = queryService.list("tecnico em info", "ATIVOS", 0, 20, null);
-        assertThat(byAccentlessName.content()).extracting(CourseResponse::code).containsExactly("TIN");
+        Page<Course> byAccentlessName = queryService.list("tecnico em info", "ATIVOS", 0, 20, null);
+        assertThat(byAccentlessName.getContent()).extracting(Course::getCode).containsExactly("TIN");
 
-        PageResponse<CourseResponse> byPercentLiteral = queryService.list("100%", "ATIVOS", 0, 20, null);
-        assertThat(byPercentLiteral.content()).extracting(CourseResponse::code).containsExactly("TPG");
+        Page<Course> byPercentLiteral = queryService.list("100%", "ATIVOS", 0, 20, null);
+        assertThat(byPercentLiteral.getContent()).extracting(Course::getCode).containsExactly("TPG");
     }
 
     @Test
@@ -108,11 +105,11 @@ class CourseQueryServiceIT {
         insertCourseWithAudit("INA", "Curso Inativo", 3, "INACTIVE", actorId, null);
 
         List<String> defaultCodes = queryService.list(null, null, null, null, null)
-                .content().stream().map(CourseResponse::code).toList();
+                .getContent().stream().map(Course::getCode).toList();
         List<String> inactiveCodes = queryService.list(null, "INATIVOS", null, null, null)
-                .content().stream().map(CourseResponse::code).toList();
+                .getContent().stream().map(Course::getCode).toList();
         List<String> allCodes = queryService.list(null, "TODOS", null, null, null)
-                .content().stream().map(CourseResponse::code).toList();
+                .getContent().stream().map(Course::getCode).toList();
 
         assertThat(defaultCodes).containsExactly("ACT");
         assertThat(inactiveCodes).containsExactly("INA");
@@ -120,8 +117,12 @@ class CourseQueryServiceIT {
     }
 
     @Test
-    void shouldRejectDisallowedSortField() {
+    void shouldRejectDisallowedSortFieldAndDescendingDirection() {
         assertThatThrownBy(() -> queryService.list(null, "ATIVOS", 0, 20, "name,asc"))
+                .isInstanceOf(FieldValidationException.class)
+                .satisfies(ex -> assertThat(((FieldValidationException) ex).getFields()).containsKey("sort"));
+
+        assertThatThrownBy(() -> queryService.list(null, "ATIVOS", 0, 20, "code,desc"))
                 .isInstanceOf(FieldValidationException.class)
                 .satisfies(ex -> assertThat(((FieldValidationException) ex).getFields()).containsKey("sort"));
     }

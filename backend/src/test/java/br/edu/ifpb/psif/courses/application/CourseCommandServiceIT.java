@@ -26,12 +26,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifpb.psif.DatabaseTestSupport;
 import br.edu.ifpb.psif.TestcontainersConfiguration;
-import br.edu.ifpb.psif.courses.web.CourseRequest;
-import br.edu.ifpb.psif.courses.web.CourseResponse;
+import br.edu.ifpb.psif.courses.domain.Course;
 import br.edu.ifpb.psif.shared.error.ConflictException;
+import br.edu.ifpb.psif.shared.status.RecordStatus;
 
 /**
- * Testes de integração do cadastro e edição de cursos contra PostgreSQL real.
+ * Testes de integração do cadastro e da edição de cursos com PostgreSQL real.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -58,19 +58,19 @@ class CourseCommandServiceIT {
     void shouldCreateCourseRecordingCreationAuditAndTrimmedFields() {
         UUID creatorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "criadora@ifpb.edu.br");
 
-        CourseResponse created = commandService.create(
-                new CourseRequest("  TIN  ", "  Técnico em Informática  ", 4), creatorId);
+        Course created = commandService.create(
+                new SaveCourseCommand("  TIN  ", "  Técnico em Informática  ", 4), creatorId);
 
-        assertThat(created.id()).isNotNull();
-        assertThat(created.code()).isEqualTo("TIN");
-        assertThat(created.name()).isEqualTo("Técnico em Informática");
-        assertThat(created.seriesCount()).isEqualTo(4);
-        assertThat(created.status()).isEqualTo("ACTIVE");
-        assertThat(created.createdAt()).isNotNull();
-        assertThat(created.createdBy().id()).isEqualTo(creatorId);
-        assertThat(created.createdBy().name()).isEqualTo("Psicopedagoga Teste");
-        assertThat(created.updatedAt()).isNull();
-        assertThat(created.updatedBy()).isNull();
+        assertThat(created.getId()).isNotNull();
+        assertThat(created.getCode()).isEqualTo("TIN");
+        assertThat(created.getName()).isEqualTo("Técnico em Informática");
+        assertThat(created.getSeriesCount()).isEqualTo(4);
+        assertThat(created.getStatus()).isEqualTo(RecordStatus.ACTIVE);
+        assertThat(created.getCreatedAt()).isNotNull();
+        assertThat(created.getCreatedBy().getId()).isEqualTo(creatorId);
+        assertThat(created.getCreatedBy().getName()).isEqualTo("Psicopedagoga Teste");
+        assertThat(created.getUpdatedAt()).isNull();
+        assertThat(created.getUpdatedBy()).isNull();
     }
 
     @Test
@@ -78,34 +78,32 @@ class CourseCommandServiceIT {
     void shouldUpdateCoursePreservingCreationAuditAndAllowingSameCodeAndName() {
         UUID creatorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "criadora@ifpb.edu.br");
         UUID editorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "editora@ifpb.edu.br");
-
-        CourseResponse created = commandService.create(
-                new CourseRequest("TIN", "Técnico em Informática", 4), creatorId);
+        Course created = commandService.create(new SaveCourseCommand("TIN", "Técnico em Informática", 4), creatorId);
         entityManager.clear();
 
-        CourseResponse updated = commandService.update(
-                created.id(), new CourseRequest("TIN", "Técnico em Informática", 3), editorId);
+        Course updated = commandService.update(
+                created.getId(), new SaveCourseCommand("TIN", "Técnico em Informática", 3), editorId);
 
-        assertThat(updated.id()).isEqualTo(created.id());
-        assertThat(updated.seriesCount()).isEqualTo(3);
-        assertThat(updated.createdAt()).isEqualTo(created.createdAt());
-        assertThat(updated.createdBy().id()).isEqualTo(creatorId);
-        assertThat(updated.updatedAt()).isNotNull();
-        assertThat(updated.updatedBy().id()).isEqualTo(editorId);
+        assertThat(updated.getId()).isEqualTo(created.getId());
+        assertThat(updated.getSeriesCount()).isEqualTo(3);
+        assertThat(updated.getCreatedAt()).isEqualTo(created.getCreatedAt());
+        assertThat(updated.getCreatedBy().getId()).isEqualTo(creatorId);
+        assertThat(updated.getUpdatedAt()).isNotNull();
+        assertThat(updated.getUpdatedBy().getId()).isEqualTo(editorId);
     }
 
     @Test
     @Transactional
     void shouldRejectDuplicateCodeIgnoringCaseAndDuplicateNameIgnoringCaseAndAccent() {
         UUID actorId = DatabaseTestSupport.insertPsychopedagogue(jdbcTemplate, "psico@ifpb.edu.br");
-        commandService.create(new CourseRequest("TIN", "Informática", 4), actorId);
+        commandService.create(new SaveCourseCommand("TIN", "Informática", 4), actorId);
 
-        assertThatThrownBy(() -> commandService.create(new CourseRequest("tin", "Outro Curso", 3), actorId))
+        assertThatThrownBy(() -> commandService.create(new SaveCourseCommand("tin", "Outro Curso", 3), actorId))
                 .isInstanceOf(ConflictException.class)
                 .satisfies(ex -> assertThat(((ConflictException) ex).getFields())
                         .containsEntry("code", "Já existe um curso com esta sigla. Use outra sigla e salve de novo."));
 
-        assertThatThrownBy(() -> commandService.create(new CourseRequest("INF", "INFORMATICA", 3), actorId))
+        assertThatThrownBy(() -> commandService.create(new SaveCourseCommand("INF", "INFORMATICA", 3), actorId))
                 .isInstanceOf(ConflictException.class)
                 .satisfies(ex -> assertThat(((ConflictException) ex).getFields())
                         .containsEntry("name", "Já existe um curso com este nome. Use outro nome e salve de novo."));
@@ -125,7 +123,7 @@ class CourseCommandServiceIT {
                     ready.countDown();
                     start.await();
                     try {
-                        commandService.create(new CourseRequest("TIN", "Curso Concorrente " + idx, 3), actorId);
+                        commandService.create(new SaveCourseCommand("TIN", "Curso Concorrente " + idx, 3), actorId);
                         return true;
                     } catch (ConflictException ex) {
                         assertThat(ex.getFields()).containsKey("code");
