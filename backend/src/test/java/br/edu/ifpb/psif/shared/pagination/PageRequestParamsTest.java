@@ -86,4 +86,19 @@ class PageRequestParamsTest {
         assertTrue(badDirection.getFields().containsKey("sort"));
         assertTrue(badFormat.getFields().containsKey("sort"));
     }
+
+    @Test
+    void shouldRejectDirectionNotAllowedForTheCadastro() {
+        FieldValidationException descending = assertThrows(
+                FieldValidationException.class,
+                () -> PageRequestParams.of(
+                        0, 20, "code,desc", ALLOWED, java.util.EnumSet.of(Sort.Direction.ASC), DEFAULT_ORDER));
+
+        assertTrue(descending.getFields().containsKey("sort"));
+        assertEquals("Direção de ordenação não permitida. Use asc.", descending.getFields().get("sort"));
+
+        Pageable ascending = PageRequestParams.of(
+                0, 20, "code,asc", ALLOWED, java.util.EnumSet.of(Sort.Direction.ASC), DEFAULT_ORDER);
+        assertEquals(Sort.Order.asc("code"), ascending.getSort().getOrderFor("code"));
+    }
 }

@@ -1,6 +1,8 @@
 package br.edu.ifpb.psif.courses.application;
 
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -30,6 +32,7 @@ public class CourseQueryService {
     private static final String COURSE_NOT_FOUND = "Curso não encontrado.";
     private static final Map<String, String> ALLOWED_SORT_FIELDS = Map.of("code", "code");
     private static final Sort.Order DEFAULT_ORDER = Sort.Order.asc("code");
+    private static final Set<Sort.Direction> ALLOWED_SORT_DIRECTIONS = EnumSet.of(Sort.Direction.ASC);
 
     private final CourseRepository courseRepository;
 
@@ -51,7 +54,7 @@ public class CourseQueryService {
             String q, String status, Integer page, Integer size, String sort) {
 
         StatusFilter statusFilter = StatusFilter.from(status);
-        Pageable pageable = PageRequestParams.of(page, size, sort, ALLOWED_SORT_FIELDS, DEFAULT_ORDER);
+        Pageable pageable = PageRequestParams.of(page, size, sort, ALLOWED_SORT_FIELDS, ALLOWED_SORT_DIRECTIONS, DEFAULT_ORDER);
 
         Specification<Course> statusSpec = CourseSpecifications.hasStatus(statusFilter);
         Specification<Course> spec = SearchTerm.from(q)
