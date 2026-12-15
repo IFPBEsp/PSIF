@@ -161,6 +161,15 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void shouldReturn413WithoutTechnicalDetailWhenUploadIsTooLarge() throws Exception {
+        ResultActions result = mockMvc.perform(post("/test/errors/upload-too-large"));
+
+        assertProblem(result, 413, "Arquivo muito grande",
+                "O arquivo passa do tamanho máximo aceito. Escolha um arquivo menor.",
+                "/test/errors/upload-too-large");
+    }
+
+    @Test
     void shouldReturn502WithoutInternalDetailOnExternalIntegrationFailure() throws Exception {
         ResultActions result = mockMvc.perform(get("/test/errors/integration"));
 

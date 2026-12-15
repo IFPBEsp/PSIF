@@ -39,7 +39,7 @@ export async function backendFetch<T>(
   return body as T;
 }
 
-function buildUrl(path: string): string {
+export function buildUrl(path: string): string {
   const baseUrl = process.env.API_INTERNAL_URL;
 
   if (!baseUrl) {

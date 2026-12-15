@@ -8,7 +8,9 @@
 
 export * from './devLoginRequest';
 export * from './devUserResponse';
+export * from './fileResponse';
 export * from './guardianStudentResponse';
+export * from './listFilesParams';
 export * from './loginRequest';
 export * from './passwordResetRequest';
 export * from './passwordResetResponse';
@@ -16,4 +18,6 @@ export * from './problemDetail';
 export * from './problemDetailProperties';
 export * from './refreshRequest';
 export * from './sessionResponse';
+export * from './uploadFileBody';
+export * from './uploadFileParams';
 export * from './userIdentityResponse';

@@ -172,6 +172,8 @@ Módulos de negócio não dependem de SDKs específicos de storage. A abstraçã
 Application → Storage abstraction → Infrastructure → Storage provider
 ```
 
+No PSIF, o módulo `files` guarda o conteúdo pela porta `FileStorage`, implementada por `MinioFileStorage`, a única classe que usa o SDK do MinIO. Cada arquivo pertence a um registro dono (tipo e id) e herda a permissão dele (`RG-12`): o módulo dono do registro publica um bean `FileOwnerPolicy` com o tipo, as regras de `RG-16` (foto ou anexo), quem vê e quem gerencia. Tipo sem política responde `404`. Uma tela que passa a ter foto ou anexos registra a sua política, sem criar tabela, endpoint ou download próprios.
+
 ## 13. Interfaces e padrões
 
 Interfaces entram quando existe necessidade real de abstração: gateways, providers, strategies, adapters, ports, integrações externas e casos com múltiplas implementações. Não crie o par `Service`/`ServiceImpl` para todo serviço interno. Interface quando houver motivo, classe concreta quando for suficiente.

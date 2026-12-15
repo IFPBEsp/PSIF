@@ -22,8 +22,20 @@ export async function authenticatedFetch<T>(
 ): Promise<AuthenticatedResult<T>> {
   const { accessToken, refreshToken, ...init } = options;
 
+  return withSessionRefresh(
+    (token) => backendFetch<T>(path, withAccessToken(init, token)),
+    accessToken,
+    refreshToken,
+  );
+}
+
+export async function withSessionRefresh<T>(
+  call: (accessToken: string | undefined) => Promise<T>,
+  accessToken: string | undefined,
+  refreshToken: string | undefined,
+): Promise<AuthenticatedResult<T>> {
   try {
-    return { data: await backendFetch<T>(path, withAccessToken(init, accessToken)) };
+    return { data: await call(accessToken) };
   } catch (error) {
     if (!refreshToken || !shouldRefresh(error)) {
       throw error;
@@ -31,18 +43,11 @@ export async function authenticatedFetch<T>(
 
     const tokens = await refreshSession(refreshToken);
 
-    return {
-      data: await backendFetch<T>(path, withAccessToken(init, tokens.accessToken)),
-      tokens,
-    };
+    return { data: await call(tokens.accessToken), tokens };
   }
 }
 
-function shouldRefresh(error: unknown): boolean {
-  return isUnauthorizedError(error) && !isSessionStateError(error);
-}
-
-function withAccessToken(
+export function withAccessToken(
   init: BackendRequestOptions,
   accessToken: string | undefined,
 ): BackendRequestOptions {
@@ -54,4 +59,8 @@ function withAccessToken(
   headers.set("Authorization", `Bearer ${accessToken}`);
 
   return { ...init, headers };
+}
+
+function shouldRefresh(error: unknown): boolean {
+  return isUnauthorizedError(error) && !isSessionStateError(error);
 }
