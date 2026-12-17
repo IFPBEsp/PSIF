@@ -6,12 +6,20 @@
  * OpenAPI spec version: 0.0.1-SNAPSHOT
  */
 
+export * from './auditActorResponse';
+export * from './courseRequest';
+export * from './courseResponse';
+export * from './courseResponseStatus';
 export * from './devLoginRequest';
 export * from './devUserResponse';
 export * from './fileResponse';
 export * from './guardianStudentResponse';
+export * from './listCoursesParams';
+export * from './listCoursesSort';
+export * from './listCoursesStatus';
 export * from './listFilesParams';
 export * from './loginRequest';
+export * from './pageResponseCourseResponse';
 export * from './passwordResetRequest';
 export * from './passwordResetResponse';
 export * from './problemDetail';
