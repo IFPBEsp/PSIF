@@ -16,6 +16,8 @@ export type NavigationItem = {
   roles: readonly UserRole[];
   permission?: string;
   available: boolean;
+  /** Falso quando a seção não tem página de detalhe em `/<seção>/[id]`; o breadcrumb pula o id. */
+  hasDetailPage?: boolean;
 };
 
 export const navigationItems: readonly NavigationItem[] = [
@@ -90,7 +92,8 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: BookOpen,
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "COURSES_VIEW",
-    available: false,
+    available: true,
+    hasDetailPage: false,
   },
   {
     id: "staff",
