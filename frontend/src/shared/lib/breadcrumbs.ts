@@ -1,16 +1,26 @@
-import { dynamicSegmentLabel, navigationItems, segmentLabels } from "@/config/navigation.config";
+import {
+  dynamicSegmentLabel,
+  navigationItems,
+  segmentLabels,
+  type NavigationItem,
+} from "@/config/navigation.config";
 
 export type Breadcrumb = {
   label: string;
   href?: string;
 };
 
-const sections = navigationItems.filter((item) => item.href !== "/");
-
-export function buildBreadcrumbs(pathname: string, role: string): Breadcrumb[] {
+export function buildBreadcrumbs(
+  pathname: string,
+  role: string,
+  items: readonly NavigationItem[] = navigationItems,
+): Breadcrumb[] {
   const [first, ...rest] = pathname.split("/").filter(Boolean);
-  const section = sections.find(
-    (item) => item.href === `/${first}` && item.roles.some((itemRole) => itemRole === role),
+  const section = items.find(
+    (item) =>
+      item.href !== "/" &&
+      item.href === `/${first}` &&
+      item.roles.some((itemRole) => itemRole === role),
   );
 
   if (!section) {
@@ -23,8 +33,13 @@ export function buildBreadcrumbs(pathname: string, role: string): Breadcrumb[] {
   for (const segment of rest) {
     currentPath += `/${segment}`;
 
-    const label = segmentLabels.get(segment) ?? dynamicSegmentLabel;
-    trail.push({ label, href: currentPath });
+    const knownLabel = segmentLabels.get(segment);
+
+    if (!knownLabel && section.hasDetailPage === false) {
+      continue;
+    }
+
+    trail.push({ label: knownLabel ?? dynamicSegmentLabel, href: currentPath });
   }
 
   if (trail.length < 2) {
