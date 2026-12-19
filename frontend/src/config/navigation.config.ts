@@ -81,7 +81,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: Puzzle,
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "DIFFICULTIES_VIEW",
-    available: false,
+    available: true,
   },
   {
     id: "courses",
