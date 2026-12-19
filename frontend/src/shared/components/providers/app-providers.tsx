@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { useState, type ReactNode } from "react";
 
+import { Toaster } from "@/shared/components/ui/sonner";
+
 const STALE_TIME_MS = 30_000;
 
 type AppProvidersProps = Readonly<{
@@ -23,7 +25,10 @@ export function AppProviders({ children }: AppProvidersProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <NuqsAdapter>{children}</NuqsAdapter>
+      <NuqsAdapter>
+        {children}
+        <Toaster />
+      </NuqsAdapter>
     </QueryClientProvider>
   );
 }

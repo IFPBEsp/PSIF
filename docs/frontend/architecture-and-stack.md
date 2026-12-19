@@ -424,6 +424,8 @@ A URL carrega paginação (`?page=0&size=20`) e ordenação (`?sort=name,asc` ou
 
 Filtros têm valor inicial vindo da URL, estado visual, serialização previsível e botão de limpar onde couber. Mesmo os complexos continuam compartilháveis por link sempre que possível.
 
+O link da lista para o formulário leva o endereço atual da lista no parâmetro `returnTo` (`withListReturn` com `useListHref`). O formulário só aceita esse retorno por `resolveListReturn`, que recusa endereço de fora da lista daquela feature, e o usa em Voltar, Cancelar e na saída depois de salvar. Assim, voltar do formulário mantém busca, filtros e página.
+
 Evite a tabela universal extremamente abstrata. Prefira um `DataTable` genérico em `shared` com columns e toolbar específicas de cada feature.
 
 ## 14. Navegação e rotas
