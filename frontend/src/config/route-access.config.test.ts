@@ -72,11 +72,28 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute(TEACHER, "/profile")).toBe(false);
   });
 
+  it("lets every profile open the address of a student", () => {
+    for (const user of Object.values(seedUsers)) {
+      expect(canAccessRoute(user, "/students/7"), user.role).toBe(true);
+    }
+  });
+
+  it("keeps undeclared sub-routes of a student for the staff", () => {
+    for (const user of [PSYCHOPEDAGOGUE, TEACHER]) {
+      expect(canAccessRoute(user, "/students/7/unknown"), user.role).toBe(true);
+    }
+
+    for (const user of [STUDENT, GUARDIAN]) {
+      expect(canAccessRoute(user, "/students/7/unknown"), user.role).toBe(false);
+    }
+  });
+
   it("blocks registries for student and guardian", () => {
     for (const user of [STUDENT, GUARDIAN]) {
       for (const path of [
         "/students",
-        "/students/7",
+        "/students/new",
+        "/students/7/edit",
         "/classes",
         "/courses",
         "/teachers",

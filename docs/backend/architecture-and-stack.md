@@ -78,6 +78,10 @@ HTTP Request → Controller → Application → Domain → Repository / Gateway 
 
 A dependência caminha da interface externa em direção às regras da aplicação.
 
+### Registro de impressões
+
+O módulo `printing` guarda quem imprimiu, quando, qual documento e de qual aluno, na tabela `document_prints`. Ele não tem endpoint: o módulo dono do documento confere a permissão e a visibilidade do aluno e chama `DocumentPrintService.register`. Um documento novo entra como valor em `PrintedDocumentType`.
+
 ## 4. Shared
 
 `shared` guarda apenas o que é de fato transversal: configuração, segurança, tratamento de erros, paginação, auditoria e validações comuns. O risco conhecido é virar depósito de classes sem domínio claro, então na dúvida vale a regra: domínio antes de shared.
