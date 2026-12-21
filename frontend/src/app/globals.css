@@ -105,3 +105,42 @@
   --shadow-acao: var(--sh-sm);
   --shadow-flutuante: var(--sh-md);
 }
+
+[data-print-root] {
+  display: none;
+}
+
+@page {
+  margin: 15mm;
+}
+
+@media print {
+  html:has(> body > [data-print-root]) {
+    background: #ffffff;
+    color-scheme: light !important;
+  }
+
+  body:has(> [data-print-root]) {
+    background: #ffffff;
+  }
+
+  body:has(> [data-print-root]) > :not([data-print-root]) {
+    display: none !important;
+  }
+
+  [data-print-root] {
+    --primary: #244a69;
+    --border: #e8e8e8;
+    --ink-900: #000000;
+    --ink-700: #616161;
+    --ink-100: #f3f3f3;
+    --success-700: #0e782e;
+    --success-100: #e3f1e7;
+    --sky-300: #a4c7e4;
+
+    display: block;
+    color: var(--ink-900);
+    color-scheme: light;
+    print-color-adjust: exact;
+  }
+}
