@@ -355,7 +355,7 @@ Business Error    → toast ou mensagem contextual
 Unexpected Error  → error boundary + log
 ```
 
-O feedback pontual usa Sonner, para sucesso, erro de negócio, erro de integração e avisos. Evite toast para informação permanente.
+O feedback pontual usa Sonner, para sucesso, erro de negócio, erro de integração e avisos. Evite toast para informação permanente. As telas chamam o `notify` de `shared/lib/notify.ts`, e não o `toast` do Sonner direto: o sucesso some sozinho, e o erro fica até ser fechado (design system §10.2).
 
 Os error boundaries usam os arquivos do App Router (`error.tsx`, `not-found.tsx`, `loading.tsx`, e `unauthorized.tsx` quando necessário), com estados consistentes em toda a aplicação.
 
@@ -423,6 +423,8 @@ type PageResponse<T> = {
 A URL carrega paginação (`?page=0&size=20`) e ordenação (`?sort=name,asc` ou `?sortBy=name&direction=asc`, acompanhando o padrão do backend). A busca textual passa por debounce antes de chegar ao servidor (`search input → debounce → URL → Server Request`), para não chamar o backend a cada caractere.
 
 Filtros têm valor inicial vindo da URL, estado visual, serialização previsível e botão de limpar onde couber. Mesmo os complexos continuam compartilháveis por link sempre que possível.
+
+O link da lista para o formulário leva o endereço atual da lista no parâmetro `returnTo` (`withListReturn` com `useListHref`). O formulário só aceita esse retorno por `resolveListReturn`, que recusa endereço de fora da lista daquela feature, e o usa em Voltar, Cancelar e na saída depois de salvar. Assim, voltar do formulário mantém busca, filtros e página. A exceção é depois de um cadastro: a tela volta para a lista padrão, para o registro novo aparecer mesmo que os filtros de antes o escondessem. Os campos do formulário não usam `maxLength`: o limite de tamanho vem do schema e aparece como erro no campo, em vez de o navegador cortar o texto colado.
 
 Evite a tabela universal extremamente abstrata. Prefira um `DataTable` genérico em `shared` com columns e toolbar específicas de cada feature.
 
