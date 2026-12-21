@@ -19,7 +19,8 @@ export const DIFFICULTY_INACTIVATED_MESSAGE = "Dificuldade inativada.";
 export const DIFFICULTY_REACTIVATED_MESSAGE = "Dificuldade reativada.";
 
 export const DIFFICULTIES_EMPTY_MESSAGE = "Nenhuma dificuldade cadastrada.";
-export const DIFFICULTIES_FILTERED_EMPTY_MESSAGE = "Nenhuma dificuldade encontrada com estes filtros.";
+export const DIFFICULTIES_FILTERED_EMPTY_MESSAGE =
+  "Nenhuma dificuldade encontrada com estes filtros.";
 
 export const DIFFICULTY_INACTIVATE_TITLE = "Inativar dificuldade?";
 export const DIFFICULTY_INACTIVATE_CONFIRM_LABEL = "Inativar";
@@ -69,6 +70,10 @@ export const DIFFICULTY_REQUIRED_MESSAGES = {
 export const DIFFICULTY_MAX_LENGTH_MESSAGES = {
   name: "O nome pode ter até 150 caracteres. Reduza o nome e salve de novo.",
   description: "O campo O que é pode ter até 300 caracteres. Reduza o texto e salve de novo.",
+  characteristics:
+    "O campo Características pode ter até 2000 caracteres. Reduza o texto e salve de novo.",
+  moreInfo:
+    "O campo Mais informações pode ter até 2000 caracteres. Reduza o texto e salve de novo.",
 } as const;
 
 export function difficultyTypeLabel(type: DifficultyType): string {

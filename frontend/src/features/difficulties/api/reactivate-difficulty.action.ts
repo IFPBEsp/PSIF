@@ -7,9 +7,9 @@ import {
   sendDifficultyCommand,
 } from "@/features/difficulties/api/difficulty-command";
 import { isDifficultyId } from "@/features/difficulties/lib/difficulty-id";
-import { buildReactivateDifficultyUrl } from "@/features/difficulties/lib/difficulty-list-params";
 import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes";
 import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
+import { getReactivateDifficultyUrl } from "@/generated/api/dificuldades/dificuldades";
 import { runAction, type ActionResult } from "@/shared/lib/api/action-result";
 
 export async function reactivateDifficultyAction(id: string): Promise<ActionResult<Difficulty>> {
@@ -18,7 +18,7 @@ export async function reactivateDifficultyAction(id: string): Promise<ActionResu
       throw DIFFICULTY_NOT_FOUND_ERROR;
     }
 
-    const updated = await sendDifficultyCommand<Difficulty>(buildReactivateDifficultyUrl(id), {
+    const updated = await sendDifficultyCommand<Difficulty>(getReactivateDifficultyUrl(id), {
       method: "POST",
     });
 

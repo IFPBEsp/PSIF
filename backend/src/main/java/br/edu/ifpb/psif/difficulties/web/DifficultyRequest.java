@@ -42,10 +42,16 @@ public record DifficultyRequest(
                 message = "O campo O que é pode ter até 300 caracteres. Reduza o texto e salve de novo.")
         String description,
 
-        @Schema(description = "Características de como a dificuldade costuma se manifestar", nullable = true)
+        @Schema(description = "Características de como a dificuldade costuma se manifestar, até 2000 caracteres",
+                maxLength = Difficulty.MAX_OPTIONAL_TEXT_LENGTH, nullable = true)
+        @Size(max = Difficulty.MAX_OPTIONAL_TEXT_LENGTH,
+                message = "O campo Características pode ter até 2000 caracteres. Reduza o texto e salve de novo.")
         String characteristics,
 
-        @Schema(description = "Informações complementares", nullable = true)
+        @Schema(description = "Informações complementares, até 2000 caracteres",
+                maxLength = Difficulty.MAX_OPTIONAL_TEXT_LENGTH, nullable = true)
+        @Size(max = Difficulty.MAX_OPTIONAL_TEXT_LENGTH,
+                message = "O campo Mais informações pode ter até 2000 caracteres. Reduza o texto e salve de novo.")
         String moreInfo) {
 
     /**

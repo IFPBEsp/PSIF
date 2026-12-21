@@ -109,4 +109,15 @@ class DifficultyTest {
                 CREATOR_ID,
                 now)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void shouldRejectOptionalTextsExceeding2000Characters() {
+        Instant now = Instant.parse("2026-12-01T10:00:00Z");
+        String overLimit = "A".repeat(2001);
+
+        assertThatThrownBy(() -> Difficulty.create("Dislexia", DifficultyType.LEARNING_DIFFICULTY,
+                "Descrição.", overLimit, null, CREATOR_ID, now)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Difficulty.create("Dislexia", DifficultyType.LEARNING_DIFFICULTY,
+                "Descrição.", null, overLimit, CREATOR_ID, now)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

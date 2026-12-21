@@ -7,11 +7,11 @@ import {
   sendDifficultyCommand,
 } from "@/features/difficulties/api/difficulty-command";
 import { isDifficultyId } from "@/features/difficulties/lib/difficulty-id";
-import { buildDifficultyUrl } from "@/features/difficulties/lib/difficulty-list-params";
 import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes";
 import { invalidInputError } from "@/features/difficulties/lib/invalid-input-error";
 import { difficultyRequestSchema } from "@/features/difficulties/schemas/difficulty-form.schema";
 import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
+import { getUpdateDifficultyUrl } from "@/generated/api/dificuldades/dificuldades";
 import { runAction, type ActionResult } from "@/shared/lib/api/action-result";
 
 export async function updateDifficultyAction(
@@ -29,7 +29,7 @@ export async function updateDifficultyAction(
       throw invalidInputError(parsed.error);
     }
 
-    const updated = await sendDifficultyCommand<Difficulty>(buildDifficultyUrl(id), {
+    const updated = await sendDifficultyCommand<Difficulty>(getUpdateDifficultyUrl(id), {
       method: "PUT",
       body: JSON.stringify(parsed.data),
     });

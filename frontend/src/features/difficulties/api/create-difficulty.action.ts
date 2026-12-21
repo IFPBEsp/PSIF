@@ -7,6 +7,7 @@ import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes
 import { invalidInputError } from "@/features/difficulties/lib/invalid-input-error";
 import { difficultyRequestSchema } from "@/features/difficulties/schemas/difficulty-form.schema";
 import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
+import { getCreateDifficultyUrl } from "@/generated/api/dificuldades/dificuldades";
 import { runAction, type ActionResult } from "@/shared/lib/api/action-result";
 
 export async function createDifficultyAction(input: unknown): Promise<ActionResult<Difficulty>> {
@@ -17,7 +18,7 @@ export async function createDifficultyAction(input: unknown): Promise<ActionResu
       throw invalidInputError(parsed.error);
     }
 
-    const created = await sendDifficultyCommand<Difficulty>(DIFFICULTIES_PATH, {
+    const created = await sendDifficultyCommand<Difficulty>(getCreateDifficultyUrl(), {
       method: "POST",
       body: JSON.stringify(parsed.data),
     });

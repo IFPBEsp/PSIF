@@ -67,6 +67,21 @@ class DifficultyRequestValidationTest {
     }
 
     @Test
+    void shouldLimitOptionalTextsToTwoThousandCharacters() {
+        DifficultyRequest atLimit = new DifficultyRequest(
+                "Dislexia", "OTHER", "Descrição válida.", "C".repeat(2000), "M".repeat(2000));
+        DifficultyRequest overLimit = new DifficultyRequest(
+                "Dislexia", "OTHER", "Descrição válida.", "C".repeat(2001), "M".repeat(2001));
+
+        assertThat(validator.validate(atLimit)).isEmpty();
+        assertThat(violationsByField(validator.validate(overLimit))).containsOnly(
+                Map.entry("characteristics",
+                        "O campo Características pode ter até 2000 caracteres. Reduza o texto e salve de novo."),
+                Map.entry("moreInfo",
+                        "O campo Mais informações pode ter até 2000 caracteres. Reduza o texto e salve de novo."));
+    }
+
+    @Test
     void shouldRejectInvalidTypeOnConversion() {
         DifficultyRequest request = new DifficultyRequest(
                 "Dislexia",

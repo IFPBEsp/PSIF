@@ -44,7 +44,9 @@ describe("difficultyFormSchema", () => {
       return;
     }
 
-    const byField = Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message]));
+    const byField = Object.fromEntries(
+      result.error.issues.map((issue) => [issue.path[0], issue.message]),
+    );
     expect(byField).toEqual({
       name: DIFFICULTY_REQUIRED_MESSAGES.name,
       type: DIFFICULTY_REQUIRED_MESSAGES.type,
@@ -66,12 +68,33 @@ describe("difficultyFormSchema", () => {
       return;
     }
 
-    const byField = Object.fromEntries(result.error.issues.map((issue) => [issue.path[0], issue.message]));
+    const byField = Object.fromEntries(
+      result.error.issues.map((issue) => [issue.path[0], issue.message]),
+    );
     expect(byField).toEqual({
       name: DIFFICULTY_MAX_LENGTH_MESSAGES.name,
       description: DIFFICULTY_MAX_LENGTH_MESSAGES.description,
     });
   });
+
+  it.each([difficultyFormSchema, difficultyRequestSchema])(
+    "limits the optional texts to 2000 characters",
+    (schema) => {
+      const values = { name: "TDAH", type: "DISORDER", description: "Descrição válida." };
+      const atLimit = { characteristics: "C".repeat(2000), moreInfo: "M".repeat(2000) };
+      const overLimit = { characteristics: "C".repeat(2001), moreInfo: "M".repeat(2001) };
+
+      expect(schema.safeParse({ ...values, ...atLimit }).success).toBe(true);
+
+      const issues = schema.safeParse({ ...values, ...overLimit }).error?.issues ?? [];
+      expect(Object.fromEntries(issues.map((issue) => [issue.path[0], issue.message]))).toEqual({
+        characteristics:
+          "O campo Características pode ter até 2000 caracteres. Reduza o texto e salve de novo.",
+        moreInfo:
+          "O campo Mais informações pode ter até 2000 caracteres. Reduza o texto e salve de novo.",
+      });
+    },
+  );
 });
 
 describe("difficultyRequestSchema", () => {

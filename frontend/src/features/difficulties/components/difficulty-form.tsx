@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { createDifficultyAction } from "@/features/difficulties/api/create-difficulty.action";
 import { updateDifficultyAction } from "@/features/difficulties/api/update-difficulty.action";
@@ -29,10 +29,7 @@ import {
   type DifficultyFormParsedValues,
   type DifficultyFormValues,
 } from "@/features/difficulties/schemas/difficulty-form.schema";
-import {
-  difficultyTypes,
-  type Difficulty,
-} from "@/features/difficulties/types/difficulty.types";
+import { difficultyTypes, type Difficulty } from "@/features/difficulties/types/difficulty.types";
 import { ActionErrorAlert } from "@/shared/components/form/action-error-alert";
 import { FormSubmitButton } from "@/shared/components/form/form-submit-button";
 import { Icon } from "@/shared/components/icon";
@@ -91,6 +88,7 @@ export function DifficultyForm({
 }: DifficultyFormProps) {
   const form = useForm<DifficultyFormValues, unknown, DifficultyFormParsedValues>({
     resolver: zodResolver(difficultyFormSchema),
+    mode: "onBlur",
     defaultValues: {
       name: difficulty?.name ?? "",
       type: difficulty?.type ?? "",
@@ -111,7 +109,7 @@ export function DifficultyForm({
     { message: DIFFICULTY_UNSAVED_CHANGES_MESSAGE },
   );
 
-  const descriptionLength = form.watch("description")?.length ?? 0;
+  const descriptionLength = useWatch({ control: form.control, name: "description" }).length;
 
   const { onSubmit, formError, retry, succeeded } = useApiFormSubmit(form, {
     action: (values) => {
@@ -176,7 +174,17 @@ export function DifficultyForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>{DIFFICULTY_FIELD_LABELS.type}</FormLabel>
-              <Select value={field.value || undefined} onValueChange={field.onChange}>
+              <Select
+                value={field.value || undefined}
+                onValueChange={(value) =>
+                  form.setValue("type", value, { shouldDirty: true, shouldValidate: true })
+                }
+                onOpenChange={(open) => {
+                  if (!open) {
+                    field.onBlur();
+                  }
+                }}
+              >
                 <FormControl>
                   <SelectTrigger aria-required="true" className="md:max-w-(--w-aside)">
                     <SelectValue placeholder="Selecione o tipo" />
@@ -213,12 +221,7 @@ export function DifficultyForm({
                 </span>
               </div>
               <FormControl>
-                <textarea
-                  {...field}
-                  aria-required="true"
-                  rows={3}
-                  className={textareaClassName}
-                />
+                <textarea {...field} aria-required="true" rows={3} className={textareaClassName} />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -25,6 +25,7 @@ public class Difficulty extends AuditedEntity {
 
     public static final int MAX_NAME_LENGTH = 150;
     public static final int MAX_DESCRIPTION_LENGTH = 300;
+    public static final int MAX_OPTIONAL_TEXT_LENGTH = 2000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -65,8 +66,8 @@ public class Difficulty extends AuditedEntity {
         this.name = normalizeRequired(name, "name", MAX_NAME_LENGTH);
         this.type = Objects.requireNonNull(type, "type é obrigatório");
         this.description = normalizeRequired(description, "description", MAX_DESCRIPTION_LENGTH);
-        this.characteristics = normalizeOptional(characteristics);
-        this.moreInfo = normalizeOptional(moreInfo);
+        this.characteristics = normalizeOptional(characteristics, "characteristics");
+        this.moreInfo = normalizeOptional(moreInfo, "moreInfo");
         this.status = RecordStatus.ACTIVE;
         recordCreation(actorId, at);
     }
@@ -116,8 +117,8 @@ public class Difficulty extends AuditedEntity {
         this.name = normalizeRequired(name, "name", MAX_NAME_LENGTH);
         this.type = Objects.requireNonNull(type, "type é obrigatório");
         this.description = normalizeRequired(description, "description", MAX_DESCRIPTION_LENGTH);
-        this.characteristics = normalizeOptional(characteristics);
-        this.moreInfo = normalizeOptional(moreInfo);
+        this.characteristics = normalizeOptional(characteristics, "characteristics");
+        this.moreInfo = normalizeOptional(moreInfo, "moreInfo");
         recordUpdate(actorId, at);
     }
 
@@ -159,17 +160,22 @@ public class Difficulty extends AuditedEntity {
         if (trimmed.isEmpty()) {
             throw new IllegalArgumentException(fieldName + " não pode ficar vazio.");
         }
-        if (trimmed.length() > maxLength) {
-            throw new IllegalArgumentException(fieldName + " pode ter até " + maxLength + " caracteres.");
-        }
+        requireMaxLength(trimmed, fieldName, maxLength);
         return trimmed;
     }
 
-    private static String normalizeOptional(String value) {
+    private static void requireMaxLength(String value, String fieldName, int maxLength) {
+        if (value.length() > maxLength) {
+            throw new IllegalArgumentException(fieldName + " pode ter até " + maxLength + " caracteres.");
+        }
+    }
+
+    private static String normalizeOptional(String value, String fieldName) {
         if (value == null) {
             return null;
         }
         String trimmed = value.trim();
+        requireMaxLength(trimmed, fieldName, MAX_OPTIONAL_TEXT_LENGTH);
         return trimmed.isEmpty() ? null : trimmed;
     }
 

@@ -281,6 +281,10 @@ class DifficultyControllerIT {
         UUID roleUserId = insertActiveUserWithRoleLink(role);
         User roleUser = users.findById(roleUserId).orElseThrow();
         String token = "Bearer " + sessions.create(roleUser).accessToken();
+        String body = "{\"name\":\"Dislexia\",\"type\":\"LEARNING_DIFFICULTY\",\"description\":\"Desc\"}";
+        UUID active = DatabaseTestSupport.insertDifficulty(jdbcTemplate, "TDAH");
+        UUID inactive = DatabaseTestSupport.insertDifficulty(jdbcTemplate, "Discalculia");
+        jdbcTemplate.update("UPDATE difficulties SET status = 'INACTIVE' WHERE id = ?", inactive);
 
         mockMvc.perform(get("/difficulties").header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isForbidden());
@@ -289,8 +293,22 @@ class DifficultyControllerIT {
         mockMvc.perform(post("/difficulties")
                         .header(HttpHeaders.AUTHORIZATION, token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Dislexia\",\"type\":\"LEARNING_DIFFICULTY\",\"description\":\"Desc\"}"))
+                        .content(body))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/difficulties/" + active).header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/difficulties/" + active)
+                        .header(HttpHeaders.AUTHORIZATION, token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/difficulties/" + active + "/inactivate").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/difficulties/" + inactive + "/reactivate").header(HttpHeaders.AUTHORIZATION, token))
+                .andExpect(status().isForbidden());
+
+        assertThat(jdbcTemplate.queryForList("SELECT name || ' ' || status FROM difficulties", String.class))
+                .containsExactlyInAnyOrder("TDAH ACTIVE", "Discalculia INACTIVE");
     }
 
     private UUID insertActiveUserWithRoleLink(UserRole role) {
