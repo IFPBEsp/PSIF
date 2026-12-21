@@ -3,4 +3,5 @@ export * from './arquivos/arquivos';
 export * from './autenticacao/autenticacao';
 export * from './autenticacao-dev/autenticacao-dev';
 export * from './cursos/cursos';
+export * from './equipe/equipe';
 export * from './usuarios/usuarios';
