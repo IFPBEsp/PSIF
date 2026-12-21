@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -57,10 +58,13 @@ public class StaffQueryService {
      */
     public Page<User> list(String q, String status, Integer page, Integer size, String sort) {
         StatusFilter statusFilter = StatusFilter.from(status);
-        Pageable pageable = PageRequestParams.of(
+        Pageable validated = PageRequestParams.of(
                 page, size, sort, ALLOWED_SORT_FIELDS, ALLOWED_SORT_DIRECTIONS, DEFAULT_ORDER);
+        // A ordenação pelo nome vem da Specification, sem caixa e sem acento (RN-11): a do banco compara
+        // bytes e mandaria "Érica" para depois de "Zélia". A página só leva número e tamanho.
+        Pageable pageable = PageRequest.of(validated.getPageNumber(), validated.getPageSize());
 
-        Specification<User> spec = StaffSpecifications.isStaffMember();
+        Specification<User> spec = StaffSpecifications.isStaffMember().and(StaffSpecifications.orderedByName());
         Specification<User> statusSpec = StaffSpecifications.hasStatus(statusFilter);
         if (statusSpec != null) {
             spec = spec.and(statusSpec);

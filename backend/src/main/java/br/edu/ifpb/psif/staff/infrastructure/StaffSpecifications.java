@@ -52,4 +52,22 @@ public final class StaffSpecifications {
         return (root, query, cb) ->
                 UnaccentSearch.containsInAny(cb, term, root.get("name"), root.get("email"));
     }
+
+    /**
+     * Ordena pelo nome de A a Z, sem diferenciar maiúsculas, minúsculas e acentos, com o id como desempate
+     * (RN-11). Não muda a consulta de contagem da página.
+     *
+     * @return a ordenação, sem filtrar nada
+     */
+    public static Specification<User> orderedByName() {
+        return (root, query, cb) -> {
+            Class<?> resultType = query.getResultType();
+            if (resultType != Long.class && resultType != long.class) {
+                query.orderBy(
+                        cb.asc(UnaccentSearch.normalize(cb, root.get("name"))),
+                        cb.asc(root.get("id")));
+            }
+            return cb.conjunction();
+        };
+    }
 }

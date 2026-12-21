@@ -55,6 +55,18 @@ class StaffQueryServiceIT {
     }
 
     @Test
+    void shouldOrderByNameIgnoringAccentAndCase() {
+        insertActiveStaffMember(jdbcTemplate, "Zélia", "zelia@ifpb.edu.br");
+        insertActiveStaffMember(jdbcTemplate, "Érica", "erica@ifpb.edu.br");
+        insertActiveStaffMember(jdbcTemplate, "ana", "ana@ifpb.edu.br");
+        insertActiveStaffMember(jdbcTemplate, "Bruno", "bruno@ifpb.edu.br");
+
+        assertThat(queryService.list(null, null, 0, 20, null).getContent())
+                .extracting(User::getName).containsExactly("ana", "Bruno", "Érica", "Zélia");
+        assertThat(queryService.list(null, null, 0, 20, "name,asc").getTotalElements()).isEqualTo(4);
+    }
+
+    @Test
     void shouldListOnlyPsychopedagoguesIncludingTheFirstAccountWithoutAuthor() {
         UUID firstAccount = insertActiveStaffMember(jdbcTemplate, "Ana Paula", "ana@ifpb.edu.br");
         DatabaseTestSupport.insertTeacher(jdbcTemplate, "professor@ifpb.edu.br");
