@@ -52,3 +52,12 @@
 - [x] 7.9 Conferir que a feature não tem lista, formulário nem confirmação próprios (só peças de `shared`) (só `DataTable`, `ConfirmDialog`, `Form` e peças de `shared`)
 - [x] 7.10 Rodar `pnpm build` (conclui na segunda execução, como na #46; a primeira para no aviso de vulnerabilidade do Next 16.4.2)
 - [ ] 7.11 Se o CLI estiver disponível, rodar `openspec validate implementar-tela-t20-cursos --strict`
+
+## 8. Ajustes da revisão do PR
+
+- [x] 8.1 Tirar o `maxLength` da Sigla e do Nome, para o limite aparecer como erro em vez de o texto ser cortado (evidência: navegador, "INFORMATICA" fica inteira e mostra o erro do limite; nome com 151 caracteres mostra o erro)
+- [x] 8.2 Depois do cadastro, voltar para a lista padrão; a edição continua voltando com os filtros (evidência: navegador, cadastro a partir de Inativos com busca volta para `/courses` com o curso novo; edição volta com `search`)
+- [x] 8.3 Criar `notify` em `shared/lib` (sucesso some sozinho, erro fica até ser fechado) e usar nas telas de cursos (evidência: `notify.test.ts`)
+- [x] 8.4 Sigla como link para a edição na tabela e no cartão, e número de séries à direita (evidência: navegador, 9/9 junto com 8.1 e 8.2)
+- [x] 8.5 Rodar de novo as verificações do frontend (evidência: lint, typecheck, 361 testes, build e lint do design system passando)
+

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import { inactivateCourseAction } from "@/features/courses/api/inactivate-course.action";
 import { reactivateCourseAction } from "@/features/courses/api/reactivate-course.action";
@@ -18,6 +17,7 @@ import {
 } from "@/features/courses/constants/course-messages";
 import type { Course } from "@/features/courses/types/course.types";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
+import { notify } from "@/shared/lib/notify";
 
 export type CourseStatusTarget = Readonly<{
   course: Course;
@@ -73,7 +73,7 @@ export function CourseStatusConfirm({ target, open, onOpenChange }: CourseStatus
         const result = await confirmation.action(target.course.id);
 
         if (result.ok) {
-          toast.success(confirmation.success);
+          notify.success(confirmation.success);
           router.refresh();
         }
 

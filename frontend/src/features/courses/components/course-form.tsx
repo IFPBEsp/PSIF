@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
 import { createCourseAction } from "@/features/courses/api/create-course.action";
 import { updateCourseAction } from "@/features/courses/api/update-course.action";
@@ -18,13 +17,12 @@ import {
   SAVE_LABEL,
 } from "@/features/courses/constants/course-messages";
 import {
-  CODE_MAX_LENGTH,
-  NAME_MAX_LENGTH,
   courseFormSchema,
   emptyCourseFormValues,
   type CourseFormOutput,
   type CourseFormValues,
 } from "@/features/courses/schemas/course-form.schema";
+import { COURSES_PATH } from "@/features/courses/lib/course-routes";
 import type { Course } from "@/features/courses/types/course.types";
 import { ActionErrorAlert } from "@/shared/components/form/action-error-alert";
 import { FormSubmitButton } from "@/shared/components/form/form-submit-button";
@@ -42,6 +40,7 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { useApiFormSubmit } from "@/shared/hooks/use-api-form-submit";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
+import { notify } from "@/shared/lib/notify";
 
 type CourseFormProps = Readonly<{
   course: Course | null;
@@ -69,8 +68,10 @@ export function CourseForm({ course, returnHref }: CourseFormProps) {
     action: (values) =>
       course ? updateCourseAction(course.id, values) : createCourseAction(values),
     onSuccess: () => {
-      toast.success(course ? COURSE_UPDATED_MESSAGE : COURSE_CREATED_MESSAGE);
-      allowNavigation(returnHref);
+      notify.success(course ? COURSE_UPDATED_MESSAGE : COURSE_CREATED_MESSAGE);
+      // O cadastro volta para a lista padrão, onde o curso novo (Ativo) aparece; a edição volta com
+      // os filtros que estavam aplicados.
+      allowNavigation(course ? returnHref : COURSES_PATH);
     },
   });
 
@@ -108,7 +109,6 @@ export function CourseForm({ course, returnHref }: CourseFormProps) {
                     {...field}
                     aria-required="true"
                     autoComplete="off"
-                    maxLength={CODE_MAX_LENGTH}
                     className="md:max-w-(--w-aside)"
                   />
                 </FormControl>
@@ -123,12 +123,7 @@ export function CourseForm({ course, returnHref }: CourseFormProps) {
               <FormItem>
                 <FormLabel>{COURSE_FIELD_LABELS.name}</FormLabel>
                 <FormControl>
-                  <Input
-                    {...field}
-                    aria-required="true"
-                    autoComplete="off"
-                    maxLength={NAME_MAX_LENGTH}
-                  />
+                  <Input {...field} aria-required="true" autoComplete="off" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

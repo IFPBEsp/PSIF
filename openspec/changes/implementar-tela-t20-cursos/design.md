@@ -46,13 +46,23 @@ A coluna Sigla não tem `sortKey` e a tela não passa `onSortChange`. O pedido a
 - Racional: RN-09 e o PRD dizem "Outras ordenações: não há"; um cabeçalho que só ordena num sentido confunde.
 - Alternativa rejeitada: cabeçalho ordenável só crescente. Mostra uma ação que não muda nada.
 
+### Limite de tamanho como erro, sem `maxLength`
+Sigla e Nome não têm `maxLength` no campo. O limite é conferido pelo Zod e aparece como erro no campo.
+- Racional: com `maxLength`, o navegador cortava o texto colado ("INFORMATICA" virava "INFORMATIC") e o curso era salvo com a sigla errada, sem aviso. A seção 11 pede o erro do limite. As telas que copiam a T20 devem seguir assim.
+- Alternativa rejeitada: manter o `maxLength` e mostrar um contador. Continua cortando o texto colado.
+
+### Sigla como link e número à direita
+A sigla é o link para a edição (célula-chave do §11.8), na tabela e no cartão, e o número de séries fica alinhado à direita, com algarismos tabulares.
+- Racional: segue o §11.8 do design system e deixa Cursos igual à Equipe (#54).
+
 ### Formulário em rota própria, com volta pelos filtros
 Cadastro em `/courses/new` e edição em `/courses/[id]/edit`, com um único `CourseForm` nos dois modos. A lista monta os links do formulário com `returnTo` igual ao endereço atual dela (`buildReturnTo`). O formulário usa `safeReturnTo` e só aceita retorno que comece por `/courses` sem ser o próprio formulário; senão volta para `/courses`. Voltar, Cancelar e depois de salvar usam esse endereço, com `requestNavigation` e `allowNavigation(href)` do guarda. O helper genérico (`resolveListReturn(returnTo, listPath)`) vai para `shared/lib/list`.
 - Racional: a issue pede que voltar mantenha os filtros, a arquitetura (seção 14) prefere rota para formulário e as permissões de `route-access.config.ts` já usam essas rotas. O helper serve a todas as telas de cadastro.
 - Alternativas rejeitadas: formulário em diálogo sobre a lista (perde link próprio e o guarda de navegação); guardar os filtros em `sessionStorage` (some ao abrir em outra aba e não aparece no link).
 
 ### Depois de salvar volta para a lista
-Cadastro e edição voltam para a lista com o aviso de sucesso.
+Cadastro e edição voltam para a lista com o aviso de sucesso. A edição volta com os filtros de antes; o cadastro volta para a lista padrão (Ativos, sem busca).
+- Racional do cadastro: se a lista estava em Inativos ou com uma busca que não combina, o curso novo (Ativo) não apareceria, e o PRD diz "volta para a lista com o curso novo". Decisão tomada na revisão do PR.
 - Racional: o PRD (6.1, passo 5) manda voltar para a lista com o curso novo, e não existe detalhe de curso. O design system (§15.5) sugere ir ao detalhe ou ficar na tela, mas o PRD é a fonte da verdade.
 - Alternativa rejeitada: ficar no formulário depois de editar. A psicopedagoga teria que voltar à mão para ver a lista atualizada.
 
@@ -82,7 +92,7 @@ Adiciona `sonner`, o componente `Toaster` do shadcn em `shared/components/ui/son
 - Alternativa rejeitada: mensagem na lista por parâmetro no link (`?aviso=cadastrado`). Fica presa no link copiado e repete ao voltar no histórico.
 
 ### Peças genéricas que entraram em `shared` na implementação
-Além do `Toaster` e de `resolveListReturn`, entraram `withListReturn` (monta o link do formulário com `returnTo`), `useListHref` (endereço atual da lista no client) e `invalidInputError` (converte o erro do Zod numa `ApiError` 400 com `fields`, para a Server Action recusar entrada inválida no mesmo formato do backend).
+Além do `Toaster`, do `notify` (sucesso some sozinho, erro fica até ser fechado, §10.2) e de `resolveListReturn`, entraram `withListReturn` (monta o link do formulário com `returnTo`), `useListHref` (endereço atual da lista no client) e `invalidInputError` (converte o erro do Zod numa `ApiError` 400 com `fields`, para a Server Action recusar entrada inválida no mesmo formato do backend).
 - Racional: as quatro servem a qualquer tela de cadastro e não citam curso; deixá-las na feature faria as próximas telas copiarem código.
 - Alternativa rejeitada: lançar o `ZodError` direto na action. O `runAction` o trocaria por "Erro inesperado" e o campo perderia a mensagem.
 

@@ -7,7 +7,7 @@ Define a tela T20 Cursos no frontend: a psicopedagoga lista, busca, filtra, cada
 ## ADDED Requirements
 
 ### Requirement: Lista de cursos
-A tela SHALL listar os cursos com sigla, nome, número de séries e situação, 20 por página, com o total de resultados, ordenados pela sigla de A a Z (RG-19, RN-09). A tela MUST NOT oferecer outra ordenação. Curso inativo aparece com a linha esmaecida e o selo "Inativo".
+A tela SHALL listar os cursos com sigla, nome, número de séries e situação, 20 por página, com o total de resultados, ordenados pela sigla de A a Z (RG-19, RN-09). A tela MUST NOT oferecer outra ordenação. Curso inativo aparece com a linha esmaecida e o selo "Inativo". A sigla é o link para a edição do curso (célula-chave do §11.8), e o número de séries fica alinhado à direita, com algarismos tabulares.
 
 #### Scenario: Abrir a tela
 - **WHEN** a psicopedagoga abre "Cursos"
@@ -16,6 +16,10 @@ A tela SHALL listar os cursos com sigla, nome, número de séries e situação, 
 #### Scenario: Mais de 20 cursos
 - **WHEN** o filtro encontra 25 cursos
 - **THEN** a lista mostra 20 na primeira página, o total de 25 e a ação de ir para a próxima página
+
+#### Scenario: Abrir a edição pela sigla
+- **WHEN** a psicopedagoga clica ou toca na sigla de um curso, na tabela ou no cartão
+- **THEN** a edição desse curso abre, e voltar retorna à lista com os mesmos filtros
 
 #### Scenario: Celular
 - **WHEN** a tela tem largura de celular
@@ -68,11 +72,15 @@ A tela SHALL seguir a seção 6.4 do PRD: carregando com títulos e forma da lis
 - **THEN** a tela mostra o estado de erro de T26 com "Tentar de novo"
 
 ### Requirement: Cadastro e edição de curso
-O formulário SHALL ter Sigla (obrigatória, até 10 caracteres), Nome (obrigatório) e Número de séries (obrigatório, de 1 a 4), com as mensagens da seção 9 do PRD. Erros de campo do backend MUST aparecer no campo, e erros sem campo no aviso do formulário. Ao salvar com sucesso, a tela SHALL mostrar "Curso cadastrado." ou "Curso atualizado." e voltar para a lista com os filtros de antes.
+O formulário SHALL ter Sigla (obrigatória, até 10 caracteres), Nome (obrigatório) e Número de séries (obrigatório, de 1 a 4), com as mensagens da seção 9 do PRD. Erros de campo do backend MUST aparecer no campo, e erros sem campo no aviso do formulário. Os campos MUST NOT cortar o texto digitado ou colado: o limite aparece como erro no campo. Ao salvar com sucesso, a tela SHALL mostrar "Curso cadastrado." e voltar para a lista padrão (Ativos, sem busca), onde o curso novo aparece, ou "Curso atualizado." e voltar para a lista com os filtros de antes.
 
 #### Scenario: Cadastro válido
 - **WHEN** a psicopedagoga preenche sigla, nome e número de séries válidos e escolhe "Salvar"
-- **THEN** o curso é cadastrado como Ativo, aparece "Curso cadastrado." e a tela volta para a lista
+- **THEN** o curso é cadastrado como Ativo, aparece "Curso cadastrado." e a tela volta para a lista padrão, sem filtros, com o curso novo
+
+#### Scenario: Cadastro a partir de uma lista filtrada
+- **WHEN** a lista está em Inativos ou com uma busca que não combina com o curso novo, e a psicopedagoga cadastra um curso
+- **THEN** a tela volta para a lista padrão, sem filtros, e o curso novo aparece
 
 #### Scenario: Campo vazio
 - **WHEN** a psicopedagoga tenta salvar com a sigla vazia
@@ -81,6 +89,10 @@ O formulário SHALL ter Sigla (obrigatória, até 10 caracteres), Nome (obrigat�
 #### Scenario: Limites no navegador
 - **WHEN** a sigla tem 11 caracteres ou o número de séries é 0 ou 5
 - **THEN** nada é enviado e o campo mostra a mensagem do limite da seção 9
+
+#### Scenario: Texto colado acima do limite
+- **WHEN** a psicopedagoga cola "INFORMATICA" (11 caracteres) na sigla, ou um nome com mais de 150 caracteres
+- **THEN** o campo mantém o texto inteiro e mostra o erro do limite, sem salvar
 
 #### Scenario: Sigla ou nome repetidos
 - **WHEN** o backend recusa porque já existe um curso com a sigla "TIN" e a psicopedagoga digitou "tin"
@@ -122,7 +134,7 @@ O formulário MUST manter o que foi digitado quando salvar falha, e SHALL pedir 
 - **THEN** a tela volta para a lista sem pedir confirmação
 
 ### Requirement: Volta para a lista com os filtros
-A ida da lista para o formulário SHALL levar o endereço atual da lista, e a volta do formulário (Voltar, Cancelar ou depois de salvar) MUST abrir a lista com a mesma busca, situação e página. Um endereço de retorno que não seja da lista de cursos MUST ser ignorado.
+A ida da lista para o formulário SHALL levar o endereço atual da lista, e a volta do formulário (Voltar, Cancelar ou depois de salvar a edição) MUST abrir a lista com a mesma busca, situação e página. Depois de salvar um cadastro, a volta é para a lista padrão, para o curso novo aparecer. Um endereço de retorno que não seja da lista de cursos MUST ser ignorado.
 
 #### Scenario: Voltar mantém os filtros
 - **WHEN** a lista está com busca "tec" e situação Todos e a psicopedagoga abre "Editar" e depois "Voltar"
