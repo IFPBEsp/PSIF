@@ -33,6 +33,10 @@ A listagem SHALL devolver, de cada conta com o perfil Psicopedagoga, id, nome, c
 - **WHEN** `status` é `INATIVOS`
 - **THEN** aparecem só as contas Inativas; sem nenhuma, a resposta traz `content` vazio e `totalElements` 0
 
+#### Scenario: Nome com acento ou minúscula
+- **WHEN** a equipe tem "Zélia", "Érica", "ana" e "Bruno"
+- **THEN** a ordem é "ana", "Bruno", "Érica", "Zélia"
+
 #### Scenario: Outra ordenação
 - **WHEN** `sort` pede ordenar pelo e-mail ou pelo nome decrescente
 - **THEN** a resposta é 400 e indica o campo `sort`

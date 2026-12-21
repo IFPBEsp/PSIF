@@ -54,3 +54,10 @@
 - [x] 9.4 Conferir no navegador, contra o ambiente de dev, os critérios da seção 11 da T23 que não dependem de eventos, com teclado e na largura de celular (evidência: roteiro no navegador, 36/36, duas execuções seguidas; dados de teste apagados do banco de dev depois)
 - [x] 9.5 Conferir os três critérios da issue: RN-06 com requisições simultâneas (IT 4.3), ação de redefinir ausente na própria linha (navegador) e recusada pelo backend (IT 5.2)
 - [ ] 9.6 Rodar `openspec validate implementar-t23-equipe --strict`, se o CLI estiver instalado
+
+## 10. Ajustes da revisão do PR
+
+- [x] 10.1 Travar, na redefinição de senha, as contas Ativas e o alvo na mesma ordem da inativação, e recusar quando quem pede não está mais Ativo; verificar com 4 testes de duas threads (inativar × redefinir, editar × redefinir, redefinições cruzadas, inativar × redefinir cruzados), repetidos 5 vezes cada (evidência: `StaffCommandServiceIT`, 15 testes passando 3 vezes seguidas; os 4 novos falham com o `CredentialService` antigo; `CredentialServiceTest` com o caso de quem pede não estar mais Ativo)
+- [x] 10.2 Ordenar a lista por nome sem acento e sem caixa; verificar com teste de "Zélia", "Érica", "ana" e "Bruno" (evidência: `StaffQueryServiceIT#shouldOrderByNameIgnoringAccentAndCase`, que falha com a ordenação antiga: `Bruno, Zélia, ana, Érica`)
+- [x] 10.3 Revalidar o Cargo ao escolher na lista e a senha ao gerar ou digitar quando já há erro; verificar no navegador (evidência: 6/6; com o formulário antigo, "escolher um cargo" e "Gerar senha" mantinham o erro)
+- [x] 10.4 Rodar de novo as verificações (evidência: `./mvnw verify` com 160 testes unitários e 302 de integração, BUILD SUCCESS; frontend com lint, typecheck, 401 testes e build passando)

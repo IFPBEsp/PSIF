@@ -16,7 +16,8 @@ A T23 segue o padrão de cadastro da T20 Cursos (#45 no backend e #71 no fronten
 - A inativação recusa a própria conta (RN-07) e a última psicopedagoga ativa (RN-06), também quando duas inativações chegam ao mesmo tempo. Ela também encerra as sessões da pessoa (RG-05).
 - A reativação devolve o acesso.
 - Passa a gravar a auditoria (`created_by`, `updated_at`, `updated_by`) da conta, que a tabela já tem e a entidade `User` não usava.
-- A redefinição de senha continua sendo a da #44 (`POST /users/{id}/password-reset`), que já recusa a própria conta.
+- A redefinição de senha continua sendo a da #44 (`POST /users/{id}/password-reset`), que já recusa a própria conta. Ela passa a travar as contas Ativas e o alvo na mesma ordem da inativação, e recusa quando quem pede não está mais Ativo. Assim não desfaz uma inativação ou edição feita ao mesmo tempo, e a equipe nunca fica sem pessoa Ativa (RN-06). A rota, o contrato e as mensagens existentes não mudam.
+- A lista ordena por nome sem acento e sem caixa (RN-11).
 
 **Frontend (`staff`)**
 
@@ -36,7 +37,7 @@ A T23 segue o padrão de cadastro da T20 Cursos (#45 no backend e #71 no fronten
 - Excluir pessoa da equipe (RG-14).
 - Cadastro de professores (T21), alunos e responsáveis.
 - Mudar o comportamento dos componentes do kit. Se faltar algo, o ajuste vai para `shared`, sem nada de equipe.
-- Mudar a operação de redefinição de senha da #44.
+- Mudar a rota, o contrato ou as mensagens da redefinição de senha da #44. Só as regras de concorrência mudam.
 
 ## Capabilities
 
@@ -47,13 +48,16 @@ A T23 segue o padrão de cadastro da T20 Cursos (#45 no backend e #71 no fronten
 
 ### Modified Capabilities
 
-Nenhuma. `gestao-credenciais` (redefinição da #44), `lista-paginada`, `formulario-padrao`, `confirmacao-acao` e `aviso-temporario` são usadas como estão.
+- `gestao-credenciais`: a redefinição de senha por terceiro passa a travar as contas Ativas e o alvo, e recusa quando quem pede não está mais Ativo.
+
+`lista-paginada`, `formulario-padrao`, `confirmacao-acao` e `aviso-temporario` são usadas como estão.
 
 ## Impact
 
 - `backend/src/main/java/br/edu/ifpb/psif/staff`: módulo novo (domínio, aplicação, web).
 - `backend/src/main/java/br/edu/ifpb/psif/users/domain/User.java`: passa a estender `AuditedEntity` e ganha os métodos de edição, inativação e reativação. Não muda o comportamento de login nem de sessão.
 - `backend/.../users/application/SessionRevoker.java` e `auth/infrastructure/SessionServiceSessionRevoker.java`: método novo para encerrar as sessões com o motivo "acesso desativado". O método da #44 não muda.
+- `backend/.../users/application/CredentialService.java` e `users/domain/UserRepository.java`: a redefinição trava as contas Ativas (`lockActivePsychopedagogues`, que saiu do `StaffRepository`) e o alvo (`findByIdForUpdate`).
 - `frontend/src/shared`: nenhuma peça nova. A tela usa `Combobox`, `TemporaryPasswordField`, `TemporaryPasswordReveal` e `temporaryPasswordSchema` do kit da #46.
 - Banco: sem migração. As colunas e os índices (`uk_users_email` sem caixa) já existem.
 - OpenAPI: tag nova "Equipe", com as operações de `/staff`.

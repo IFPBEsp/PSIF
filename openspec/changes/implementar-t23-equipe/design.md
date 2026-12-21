@@ -46,6 +46,18 @@ A inativação roda numa transação que:
 - Racional: a trava sempre na mesma ordem serializa duas inativações cruzadas (A inativa B enquanto B inativa A) sem deadlock: a segunda espera, recalcula e recebe 422. Segue o `findByIdForUpdate` de cursos e não precisa de lock fora do banco.
 - Alternativas rejeitadas: só a checagem sem trava (as duas passariam ao mesmo tempo); `pg_advisory_xact_lock` com chave fixa (funciona, mas cria uma convenção nova só para isso); trigger no banco (espalha a regra em dois lugares).
 
+### Redefinição de senha usa a mesma trava da inativação
+O `CredentialService.resetPassword` (da #44) passa a travar, na mesma ordem da inativação, primeiro as contas Psicopedagoga Ativas (`UserRepository.lockActivePsychopedagogues`) e depois o alvo (`findByIdForUpdate`). Ele recusa com 422 quando quem pede não está mais Ativo. A consulta da trava saiu do `StaffRepository` e foi para o `UserRepository`, para os dois módulos usarem a mesma.
+- Racional: sem a trava, a redefinição lia a conta, calculava o hash e gravava todas as colunas. Uma inativação ou uma edição feitas nesse intervalo eram desfeitas. E com só A e B Ativas, "A inativa B" junto com "B redefine a senha de A" (ou duas redefinições cruzadas) deixava a equipe sem ninguém Ativo (RN-06). Como quem pede precisa continuar Ativo e não é o alvo, sempre sobra uma pessoa Ativa. Os quatro casos têm teste com duas threads, e os testes falham com o código antigo.
+- Alternativa rejeitada: só trocar o `findById` por uma busca com trava. Resolve a inativação desfeita, mas não a RN-06.
+- Muda a #44, mas só nas regras de concorrência. A rota, o contrato e as mensagens existentes continuam iguais.
+
+### Ordenação por nome sem acento e sem caixa
+A lista da equipe ordena por `lower(immutable_unaccent(name))`, com o id como desempate, numa `Specification`. A validação do parâmetro `sort` continua igual (só `name,asc`).
+- Racional: a colação do banco compara bytes, então "Érica" ia para depois de "Zélia", e "ana" para depois de "Bruno" (RN-11). A função `immutable_unaccent` já é usada na busca e no índice único.
+- Alternativa rejeitada: trocar a colação da coluna para ICU. Exigiria migração e mudaria a busca e os índices existentes.
+- Cursos tem a mesma ordenação pela sigla e pode ser ajustado em outra issue.
+
 ### Sessões encerradas com o motivo "acesso desativado"
 A porta `SessionRevoker` ganha `revokeAllForDisabledAccount`, que encerra as sessões com `ACCOUNT_DISABLED`. A redefinição da #44 continua usando `revokeAll`, com `PASSWORD_CHANGED`.
 - Racional: o `SessionService` usa o motivo da revogação para responder. Com `ACCOUNT_DISABLED`, a próxima ação da pessoa inativada recebe `urn:psif:auth:account-disabled` ("Seu acesso ao sistema foi desativado."), que é o que a RG-05 descreve. Com `PASSWORD_CHANGED`, ela veria só "Sua sessão foi encerrada".
@@ -93,6 +105,10 @@ As páginas checam `requireRouteAccess` antes de buscar dados. O formulário usa
 - Racional: a issue pede para seguir a T20, e a revisão fica mais fácil quando os arquivos têm o mesmo papel e o mesmo nome.
 - Alternativa rejeitada: extrair agora uma "tela de cadastro genérica". Com dois casos, ainda não está claro o que é comum. Fica para quando houver o terceiro (T21).
 
+### Cargo e senha validam ao mudar, não só ao sair do campo
+O formulário valida ao sair do campo (`mode: "onBlur"`). No Cargo, escolher na lista valida na hora (`setValue` com `shouldValidate`). Na senha, digitar ou "Gerar senha" só revalida quando o campo já mostra erro.
+- Racional: escolher um cargo ou gerar a senha não tira o foco do campo, então o erro de campo vazio continuava na tela com o campo já preenchido. Revalidar a senha a cada tecla acusaria "senha curta" enquanto a pessoa ainda digita.
+
 ### Senha provisória com as peças do kit
 O campo de senha usa o `TemporaryPasswordField` do kit ("Mostrar senha" e "Gerar senha"), validado pelo `temporaryPasswordSchema`. A senha aparece uma vez no `TemporaryPasswordReveal` do kit, que só fecha por "Já repassei a senha". As mensagens de sucesso da seção 9 aparecem no aviso temporário. A senha só vive no estado do React de quem abriu o diálogo e é apagada ao fechar: não vai para o endereço, cookies, `localStorage` nem cache do roteador. No cadastro, fechar leva de volta à lista (`allowNavigation(returnHref)`); na redefinição, fechar só atualiza a lista.
 - Racional: a #46 já entregou essas peças para todas as telas de contas (equipe, professores, alunos). Usá-las evita um segundo diálogo e uma segunda regra de senha no frontend.
@@ -105,7 +121,6 @@ A página passa o id de quem está logado para a lista. "Redefinir senha" e "Ina
 
 ## Risks / Trade-offs
 
-- **Corrida entre redefinir e inativar deixa a equipe sem pessoa Ativa.** Exemplo: A redefine a senha de B enquanto B inativa A, e só A e B estão Ativas. A redefinição, que é da #44, não usa a trava da RN-06. B pode terminar em Aguardando e A em Inativo. → Mitigação: a inativação trava as linhas das Ativas, então a redefinição que escreve a linha de B espera a inativação terminar. O caso é muito raro, e a saída é a da RG-32 (a equipe de operação redefine). Fica em "Open Questions" a proposta de a redefinição também checar, com trava, que quem pede ainda está Ativo.
 - **Mudar a `User` afeta o login.** → Mitigação: só acrescenta mapeamento e métodos novos, sem mudar o que existe. A suíte de auth e de credenciais roda inteira na validação, e um IT confere o `ddl-auto=validate`.
 - **`created_at` preenchido pelo banco.** O valor só aparece depois de recarregar a conta. → Mitigação: o serviço recarrega depois do `saveAndFlush`, como em cursos, e um IT confere `createdAt` e `createdBy` na resposta do cadastro.
 - **Senha provisória na resposta de uma Server Action.** → Mitigação: a action devolve a senha só no resultado, não chama `revalidatePath` com a senha nem a guarda em cache, e a página da lista é dinâmica. Um teste da action confere que a senha só sai no resultado.
@@ -123,4 +138,3 @@ A página passa o id de quem está logado para a lista. "Redefinir senha" e "Ina
 - **Texto de reativação:** o PRD não tem confirmação nem mensagem de erro para reativar. Provisório: "Reativar {pessoa}? Ela volta a ter acesso ao sistema."
 - **"Criado em" da primeira conta:** ela não tem autor (RG-27). Provisório: "Criado em dd/mm/aaaa", sem "por".
 - **Redefinição e "Editado em":** a redefinição de senha deve gravar "Editado em" e o autor?
-- **Corrida redefinir × inativar:** a redefinição da #44 deve passar a checar, com trava, que quem pede continua Ativo? Mudaria a #44, por isso não entra nesta change sem o time decidir.
