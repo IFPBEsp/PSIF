@@ -105,12 +105,16 @@ As páginas checam `requireRouteAccess` antes de buscar dados. O formulário usa
 - Racional: a issue pede para seguir a T20, e a revisão fica mais fácil quando os arquivos têm o mesmo papel e o mesmo nome.
 - Alternativa rejeitada: extrair agora uma "tela de cadastro genérica". Com dois casos, ainda não está claro o que é comum. Fica para quando houver o terceiro (T21).
 
+### Mesmas regras da T20 depois da revisão do PR da #71
+O formulário não usa `maxLength`: o limite de nome, cargo e e-mail aparece como erro do Zod no campo, sem o navegador cortar o texto colado. Os avisos usam o `notify` de `shared`, e não o `toast` do Sonner direto. Depois do cadastro, a tela volta para a lista padrão, para a pessoa nova aparecer; a edição volta com os filtros.
+- Racional: a T23 copia a T20, e a revisão da #71 mudou essas três regras na referência. As duas telas ficam iguais.
+
 ### Cargo e senha validam ao mudar, não só ao sair do campo
 O formulário valida ao sair do campo (`mode: "onBlur"`). No Cargo, escolher na lista valida na hora (`setValue` com `shouldValidate`). Na senha, digitar ou "Gerar senha" só revalida quando o campo já mostra erro.
 - Racional: escolher um cargo ou gerar a senha não tira o foco do campo, então o erro de campo vazio continuava na tela com o campo já preenchido. Revalidar a senha a cada tecla acusaria "senha curta" enquanto a pessoa ainda digita.
 
 ### Senha provisória com as peças do kit
-O campo de senha usa o `TemporaryPasswordField` do kit ("Mostrar senha" e "Gerar senha"), validado pelo `temporaryPasswordSchema`. A senha aparece uma vez no `TemporaryPasswordReveal` do kit, que só fecha por "Já repassei a senha". As mensagens de sucesso da seção 9 aparecem no aviso temporário. A senha só vive no estado do React de quem abriu o diálogo e é apagada ao fechar: não vai para o endereço, cookies, `localStorage` nem cache do roteador. No cadastro, fechar leva de volta à lista (`allowNavigation(returnHref)`); na redefinição, fechar só atualiza a lista.
+O campo de senha usa o `TemporaryPasswordField` do kit ("Mostrar senha" e "Gerar senha"), validado pelo `temporaryPasswordSchema`. A senha aparece uma vez no `TemporaryPasswordReveal` do kit, que só fecha por "Já repassei a senha". As mensagens de sucesso da seção 9 aparecem no aviso temporário. A senha só vive no estado do React de quem abriu o diálogo e é apagada ao fechar: não vai para o endereço, cookies, `localStorage` nem cache do roteador. No cadastro, fechar leva de volta à lista padrão (`allowNavigation(STAFF_PATH)`), como na T20 depois da revisão; na redefinição, fechar só atualiza a lista.
 - Racional: a #46 já entregou essas peças para todas as telas de contas (equipe, professores, alunos). Usá-las evita um segundo diálogo e uma segunda regra de senha no frontend.
 - Alternativa rejeitada: um diálogo próprio com o texto da seção 9 dentro dele. Duplicaria o `TemporaryPasswordReveal`.
 - Diferença conhecida: o `temporaryPasswordSchema` do kit aceita letras acentuadas e não limita a 72 bytes, e a `PasswordPolicy` do backend aceita só letras sem acento e até 72 bytes. Uma senha como "ação1234" passa no frontend e volta do backend como erro no campo Senha provisória. Não é falha de segurança, porque o backend decide, mas vale alinhar as duas regras numa issue do kit.

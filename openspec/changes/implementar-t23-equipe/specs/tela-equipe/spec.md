@@ -45,11 +45,15 @@ A busca por nome ou e-mail e o filtro Situação (Ativos, Inativos e Todos) SHAL
 - **THEN** aparece "Nenhuma pessoa encontrada com estes filtros." com a opção de limpar os filtros
 
 #### Scenario: Voltar do formulário
-- **WHEN** a psicopedagoga abre o formulário a partir de uma lista filtrada e volta, cancela ou salva
+- **WHEN** a psicopedagoga abre o formulário a partir de uma lista filtrada e volta, cancela ou salva uma edição
 - **THEN** a lista volta com os mesmos filtros e a mesma página
 
+#### Scenario: Cadastro a partir de uma lista filtrada
+- **WHEN** a lista está em Inativos ou com uma busca que não combina com a pessoa nova, e a psicopedagoga cadastra uma pessoa
+- **THEN** depois de fechar a senha provisória, a tela volta para a lista padrão, sem filtros, e a pessoa nova aparece
+
 ### Requirement: Cadastro de pessoa
-O cadastro SHALL pedir nome, cargo, e-mail institucional e senha provisória, todos obrigatórios. O cargo é texto livre e sugere os cargos já usados. Os erros de validação e os erros de campo do backend aparecem no próprio campo (RN-02 a RN-04). Ao salvar, a tela mostra a senha provisória uma única vez e depois volta para a lista.
+O cadastro SHALL pedir nome, cargo, e-mail institucional e senha provisória, todos obrigatórios. O cargo é texto livre e sugere os cargos já usados. Os erros de validação e os erros de campo do backend aparecem no próprio campo (RN-02 a RN-04). Os campos MUST NOT cortar o texto digitado ou colado: o limite de tamanho aparece como erro no campo. Ao salvar, a tela mostra a senha provisória uma única vez e depois volta para a lista padrão, sem filtros, onde a pessoa nova aparece.
 
 #### Scenario: Cadastro válido
 - **WHEN** a psicopedagoga preenche nome, cargo, e-mail @ifpb.edu.br novo e senha válida e escolhe "Salvar"
@@ -57,7 +61,7 @@ O cadastro SHALL pedir nome, cargo, e-mail institucional e senha provisória, to
 
 #### Scenario: Fechar a senha provisória
 - **WHEN** a psicopedagoga fecha a janela da senha provisória
-- **THEN** a tela volta para a lista, a pessoa aparece em "Aguardando primeiro acesso", e a senha não aparece mais em lugar nenhum, nem ao voltar pelo navegador
+- **THEN** a tela volta para a lista padrão, a pessoa aparece em "Aguardando primeiro acesso", e a senha não aparece mais em lugar nenhum, nem ao voltar pelo navegador
 
 #### Scenario: Sugestão de cargo
 - **WHEN** a psicopedagoga começa a digitar o cargo
