@@ -25,6 +25,13 @@ O sistema SHALL mostrar o aviso de sucesso num cartão com o ícone de sucesso, 
 - **WHEN** o aviso aparece numa tela de celular
 - **THEN** ele não cobre a barra de ação nem causa rolagem horizontal
 
+### Requirement: Aviso de erro fica até ser fechado
+O aviso de erro SHALL ficar na tela até a pessoa fechar, com o botão de fechar e o ícone de erro (§10.2). As telas MUST pedir os avisos pelo `notify` de `shared`, que aplica a duração certa de cada tipo.
+
+#### Scenario: Erro não some sozinho
+- **WHEN** uma tela mostra um aviso de erro
+- **THEN** o aviso continua visível depois do tempo do aviso de sucesso, até a pessoa fechar
+
 ### Requirement: Sem nada de domínio
 O aviso SHALL receber o texto pronto da tela. O código em `shared` MUST NOT citar nenhum cadastro específico.
 
