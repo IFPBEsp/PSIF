@@ -20,6 +20,7 @@ type AvatarProps = Readonly<{
   photoUrl?: string | null;
   size?: AvatarSize;
   decorative?: boolean;
+  eager?: boolean;
   className?: string;
 }>;
 
@@ -28,6 +29,7 @@ export function Avatar({
   photoUrl,
   size = "xs",
   decorative = false,
+  eager = false,
   className,
 }: AvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -43,7 +45,7 @@ export function Avatar({
         width={pixels}
         height={pixels}
         unoptimized
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         onError={() => setFailedUrl(photoUrl)}
         className={cn(frame, "object-cover")}
       />

@@ -455,6 +455,24 @@ type NavigationItem = {
 };
 ```
 
+### Abas do perfil do aluno
+
+O perfil do aluno abre em `/students/[id]` para a equipe e em `/profile` para o aluno e o responsável. O cabeçalho e as abas ficam no layout das duas rotas, então continuam na tela quando a aba muda. Para acrescentar uma aba:
+
+1. Inclua o item em `profileTabs`, em `features/student-profile/lib/profile-tabs.ts`, com o rótulo, o segmento da URL, os perfis que veem a aba e os endereços em que ela existe. Sem o item, a aba não aparece.
+2. Crie a página em `students/[id]/(profile)/<segmento>/page.tsx` e, se o aluno ou o responsável também veem a aba, em `profile/<segmento>/page.tsx`.
+3. Inclua o endereço em `route-access.config.ts`. Uma aba de `/students/[id]` sem regra própria só abre para a equipe. A página chama `requireRouteAccess`, porque o layout não roda de novo na troca de aba.
+
+O conteúdo da aba fica na feature do assunto dela, não em `student-profile`.
+
+### Impressão de documentos
+
+A versão impressa usa a impressão do navegador. Para imprimir um documento novo:
+
+1. Monte o conteúdo em um componente da feature e coloque dentro de `PrintDocument`, de `shared/components/print`. Ele põe o cabeçalho padrão, a data e a marcação "Documento confidencial", espera as imagens e abre a impressão. As regras `@media print` de `globals.css` escondem o resto da página e usam as cores do tema claro.
+2. Registre a impressão no backend antes de montar o `PrintDocument`. Se o registro falhar, nada é impresso.
+3. Libere o botão em `onOpened`, mostre a falha em `onError` e desmonte o documento em `onDismiss`, que é chamado na próxima interação do usuário. O evento `afterprint` não é usado, porque alguns navegadores não o disparam ou o disparam com a prévia ainda aberta.
+
 ## 15. Layout e design system
 
 O layout administrativo típico tem sidebar, header, breadcrumbs, conteúdo principal, menu de usuário, toggle de tema e logout, além de loading states, error states, empty states e comportamento responsivo.
