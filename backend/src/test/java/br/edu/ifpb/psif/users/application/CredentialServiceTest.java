@@ -1,6 +1,7 @@
 package br.edu.ifpb.psif.users.application;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,12 +52,13 @@ class CredentialServiceTest {
         credentials = new CredentialService(users, passwordEncoder, sessions);
         requesterId = UUID.randomUUID();
         targetId = UUID.randomUUID();
+        when(users.lockActivePsychopedagogues()).thenReturn(List.of(activePsychopedagogue(requesterId)));
     }
 
     @Test
     void shouldStoreOnlyTheHashAndReturnTheTypedPassword() {
         User target = activeUser();
-        when(users.findById(targetId)).thenReturn(Optional.of(target));
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
         when(passwordEncoder.encode(TYPED_PASSWORD)).thenReturn(HASH);
 
         String password = credentials.resetPassword(requesterId, targetId, TYPED_PASSWORD);
@@ -71,7 +73,7 @@ class CredentialServiceTest {
     @Test
     void shouldGeneratePasswordWhenNoneIsInformed() {
         User target = activeUser();
-        when(users.findById(targetId)).thenReturn(Optional.of(target));
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
         when(passwordEncoder.encode(any(String.class))).thenReturn(HASH);
 
         String password = credentials.resetPassword(requesterId, targetId, "   ");
@@ -86,7 +88,7 @@ class CredentialServiceTest {
     void shouldRejectTypedPasswordOutsidePolicyWithoutChangingCredential() {
         User target = activeUser();
         String originalHash = target.getPasswordHash();
-        when(users.findById(targetId)).thenReturn(Optional.of(target));
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
 
         assertThatThrownBy(() -> credentials.resetPassword(requesterId, targetId, "curta"))
                 .isInstanceOf(BusinessRuleException.class)
@@ -101,7 +103,7 @@ class CredentialServiceTest {
     void shouldRejectInactiveAccountWithReactivationGuidance() {
         User target = activeUser();
         ReflectionTestUtils.setField(target, "status", UserStatus.INACTIVE);
-        when(users.findById(targetId)).thenReturn(Optional.of(target));
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
 
         assertThatThrownBy(() -> credentials.resetPassword(requesterId, targetId, TYPED_PASSWORD))
                 .isInstanceOf(BusinessRuleException.class)
@@ -114,7 +116,7 @@ class CredentialServiceTest {
     @Test
     void shouldRejectSelfResetThroughThirdPartyFlow() {
         User target = activeUser();
-        when(users.findById(targetId)).thenReturn(Optional.of(target));
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
 
         assertThatThrownBy(() -> credentials.resetPassword(targetId, targetId, TYPED_PASSWORD))
                 .isInstanceOf(BusinessRuleException.class)
@@ -126,7 +128,7 @@ class CredentialServiceTest {
 
     @Test
     void shouldRejectUnknownTarget() {
-        when(users.findById(targetId)).thenReturn(Optional.empty());
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> credentials.resetPassword(requesterId, targetId, TYPED_PASSWORD))
                 .isInstanceOf(ResourceNotFoundException.class)
@@ -134,6 +136,30 @@ class CredentialServiceTest {
 
         verify(passwordEncoder, never()).encode(any(String.class));
         verifyNoInteractions(sessions);
+    }
+
+    @Test
+    void shouldRejectRequesterThatIsNoLongerActiveWithoutChangingCredential() {
+        User target = activeUser();
+        when(users.lockActivePsychopedagogues()).thenReturn(List.of());
+        when(users.findByIdForUpdate(targetId)).thenReturn(Optional.of(target));
+
+        assertThatThrownBy(() -> credentials.resetPassword(requesterId, targetId, TYPED_PASSWORD))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Sua conta não está mais ativa. Entre de novo para continuar.");
+
+        assertThat(target.getPasswordHash()).isEqualTo("{bcrypt}antigo");
+        assertThat(target.getStatus()).isEqualTo(UserStatus.ACTIVE);
+        verifyNoInteractions(passwordEncoder);
+        verifyNoInteractions(sessions);
+    }
+
+    private User activePsychopedagogue(UUID id) {
+        User user = User.createAwaitingFirstAccess(
+                "Psicopedagoga", "psico@ifpb.edu.br", "{bcrypt}hash", UserRole.PSYCHOPEDAGOGUE, "Psicopedagoga");
+        ReflectionTestUtils.setField(user, "status", UserStatus.ACTIVE);
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
     }
 
     private User activeUser() {

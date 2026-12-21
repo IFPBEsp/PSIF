@@ -58,20 +58,6 @@ public interface StaffRepository extends JpaRepository<User, UUID>, JpaSpecifica
     Optional<User> findStaffMemberForUpdate(@Param("id") UUID id);
 
     /**
-     * Trava, sempre na mesma ordem, todas as pessoas da equipe na situação Ativo.
-     * <p>
-     * Serializa as inativações simultâneas para que a RN-06 seja conferida com o resultado da outra.
-     *
-     * @return as contas Ativas com o perfil Psicopedagoga, ordenadas por id
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM User u "
-            + "WHERE u.role = br.edu.ifpb.psif.users.domain.UserRole.PSYCHOPEDAGOGUE "
-            + "AND u.status = br.edu.ifpb.psif.users.domain.UserStatus.ACTIVE "
-            + "ORDER BY u.id")
-    List<User> lockActiveStaffMembers();
-
-    /**
      * Lista os cargos já usados pela equipe, sem repetição e em ordem alfabética.
      *
      * @return os cargos distintos

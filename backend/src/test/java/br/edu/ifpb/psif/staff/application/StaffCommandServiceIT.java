@@ -33,6 +33,7 @@ import br.edu.ifpb.psif.staff.application.StaffCommandService.CreatedStaffMember
 import br.edu.ifpb.psif.shared.error.ConflictException;
 import br.edu.ifpb.psif.shared.error.FieldValidationException;
 import br.edu.ifpb.psif.shared.error.ResourceNotFoundException;
+import br.edu.ifpb.psif.users.application.CredentialService;
 import br.edu.ifpb.psif.users.domain.User;
 import br.edu.ifpb.psif.users.domain.UserRepository;
 import br.edu.ifpb.psif.users.domain.UserRole;
@@ -72,6 +73,9 @@ class StaffCommandServiceIT {
 
     @Autowired
     private SessionService sessionService;
+
+    @Autowired
+    private CredentialService credentials;
 
     @AfterEach
     void cleanUpCommittedRows() {
@@ -284,6 +288,82 @@ class StaffCommandServiceIT {
         User unchanged = commandService.reactivate(actorId, actorId);
         assertThat(unchanged.getStatus()).isEqualTo(UserStatus.ACTIVE);
         assertThat(unchanged.getUpdatedAt()).isNull();
+    }
+
+    @Test
+    void shouldNotUndoInactivationWhenPasswordIsResetAtTheSameTime() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            cleanUpCommittedRows();
+            UUID a = insertActiveStaffMember(jdbcTemplate, "Ana " + round, "ana" + round + "@ifpb.edu.br");
+            UUID b = insertActiveStaffMember(jdbcTemplate, "Bia " + round, "bia" + round + "@ifpb.edu.br");
+            UUID c = insertActiveStaffMember(jdbcTemplate, "Carla " + round, "carla" + round + "@ifpb.edu.br");
+
+            runConcurrently(
+                    () -> commandService.inactivate(c, a),
+                    () -> credentials.resetPassword(b, c, null));
+
+            assertThat(jdbcTemplate.queryForObject("SELECT status FROM users WHERE id = ?", String.class, c))
+                    .as("rodada %d", round).isEqualTo("INACTIVE");
+        }
+    }
+
+    @Test
+    void shouldKeepEditionWhenPasswordIsResetAtTheSameTime() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            cleanUpCommittedRows();
+            UUID a = insertActiveStaffMember(jdbcTemplate, "Ana " + round, "ana" + round + "@ifpb.edu.br");
+            UUID c = insertActiveStaffMember(jdbcTemplate, "Carla " + round, "carla" + round + "@ifpb.edu.br");
+
+            String editedName = "Carla Editada " + round;
+            String email = "carla" + round + "@ifpb.edu.br";
+            List<Throwable> failures = runConcurrently(
+                    () -> commandService.update(
+                            c, new SaveStaffMemberCommand(editedName, "Assistente estudantil", email), a),
+                    () -> credentials.resetPassword(a, c, null));
+
+            assertThat(failures).isEmpty();
+            assertThat(jdbcTemplate.queryForMap("SELECT name, status FROM users WHERE id = ?", c))
+                    .as("rodada %d", round)
+                    .containsEntry("name", editedName)
+                    .containsEntry("status", "AWAITING_FIRST_ACCESS");
+        }
+    }
+
+    @Test
+    void shouldKeepOneActivePersonWhenTwoPeopleResetEachOtherAtTheSameTime() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            cleanUpCommittedRows();
+            UUID a = insertActiveStaffMember(jdbcTemplate, "Ana " + round, "ana" + round + "@ifpb.edu.br");
+            UUID b = insertActiveStaffMember(jdbcTemplate, "Bia " + round, "bia" + round + "@ifpb.edu.br");
+
+            List<Throwable> failures = runConcurrently(
+                    () -> credentials.resetPassword(a, b, null),
+                    () -> credentials.resetPassword(b, a, null));
+
+            assertThat(failures).as("rodada %d", round).hasSize(1);
+            assertThat(activeCountOf(a, b)).as("rodada %d", round).isEqualTo(1);
+        }
+    }
+
+    @Test
+    void shouldKeepOneActivePersonWhenOneInactivatesWhileTheOtherResets() throws Exception {
+        for (int round = 0; round < 5; round++) {
+            cleanUpCommittedRows();
+            UUID a = insertActiveStaffMember(jdbcTemplate, "Ana " + round, "ana" + round + "@ifpb.edu.br");
+            UUID b = insertActiveStaffMember(jdbcTemplate, "Bia " + round, "bia" + round + "@ifpb.edu.br");
+
+            List<Throwable> failures = runConcurrently(
+                    () -> commandService.inactivate(b, a),
+                    () -> credentials.resetPassword(b, a, null));
+
+            assertThat(failures).as("rodada %d", round).hasSize(1);
+            assertThat(activeCountOf(a, b)).as("rodada %d", round).isEqualTo(1);
+        }
+    }
+
+    private int activeCountOf(UUID first, UUID second) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE id IN (?, ?) AND status = 'ACTIVE'", Integer.class, first, second);
     }
 
     private String statusOf(UUID id) {

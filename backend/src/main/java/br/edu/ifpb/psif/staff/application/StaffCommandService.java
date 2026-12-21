@@ -23,6 +23,7 @@ import br.edu.ifpb.psif.staff.infrastructure.StaffRepository;
 import br.edu.ifpb.psif.users.application.SessionRevoker;
 import br.edu.ifpb.psif.users.domain.EmailDomainPolicy;
 import br.edu.ifpb.psif.users.domain.User;
+import br.edu.ifpb.psif.users.domain.UserRepository;
 import br.edu.ifpb.psif.users.domain.UserRole;
 
 /**
@@ -61,6 +62,7 @@ public class StaffCommandService {
             "uk_users_email", new UniqueViolationTranslator.FieldConflict(EMAIL_FIELD, DUPLICATE_EMAIL_MESSAGE)));
 
     private final StaffRepository staffRepository;
+    private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final SessionRevoker sessions;
     private final EntityManager entityManager;
@@ -70,6 +72,7 @@ public class StaffCommandService {
      * Cria o serviço de escrita da equipe.
      *
      * @param staffRepository acesso às contas da equipe
+     * @param users acesso às contas, para a trava das contas Ativas compartilhada com a redefinição de senha
      * @param passwordEncoder codificador do hash forte da senha
      * @param sessions porta de revogação de sessões
      * @param entityManager gerenciador de persistência
@@ -77,11 +80,13 @@ public class StaffCommandService {
      */
     public StaffCommandService(
             StaffRepository staffRepository,
+            UserRepository users,
             PasswordEncoder passwordEncoder,
             SessionRevoker sessions,
             EntityManager entityManager,
             Clock clock) {
         this.staffRepository = staffRepository;
+        this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.entityManager = entityManager;
@@ -158,7 +163,7 @@ public class StaffCommandService {
             throw new BusinessRuleException(SELF_INACTIVATION_MESSAGE);
         }
 
-        List<User> activeMembers = staffRepository.lockActiveStaffMembers();
+        List<User> activeMembers = users.lockActivePsychopedagogues();
         User member = lock(id);
 
         boolean anotherActiveRemains = activeMembers.stream().anyMatch(active -> !active.getId().equals(id));
