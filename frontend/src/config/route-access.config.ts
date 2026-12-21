@@ -1,6 +1,6 @@
 import { can } from "@/features/auth/lib/permissions";
 import type { AuthenticatedUser } from "@/features/auth/types/session";
-import type { UserRole } from "@/features/auth/types/user-role";
+import { userRoles, type UserRole } from "@/features/auth/types/user-role";
 
 export type RouteAccessRule = {
   pattern: string;
@@ -23,22 +23,29 @@ function crudRules(
   base: string,
   permissions: CrudPermissions,
   roles: readonly UserRole[] = STAFF_ROLES,
+  viewRoles: readonly UserRole[] = roles,
 ): RouteAccessRule[] {
   return [
     { pattern: base, permission: permissions.list, roles },
     { pattern: `${base}/new`, permission: permissions.create, roles },
-    { pattern: `${base}/[id]`, permission: permissions.view, roles },
+    { pattern: `${base}/[id]`, permission: permissions.view, roles: viewRoles },
     { pattern: `${base}/[id]/edit`, permission: permissions.update, roles },
   ];
 }
 
 export const routeAccessRules: readonly RouteAccessRule[] = [
-  ...crudRules("/students", {
-    list: "STUDENTS_LIST",
-    view: "STUDENTS_VIEW",
-    create: "STUDENTS_CREATE",
-    update: "STUDENTS_UPDATE",
-  }),
+  ...crudRules(
+    "/students",
+    {
+      list: "STUDENTS_LIST",
+      view: "STUDENTS_VIEW",
+      create: "STUDENTS_CREATE",
+      update: "STUDENTS_UPDATE",
+    },
+    STAFF_ROLES,
+    userRoles,
+  ),
+  { pattern: "/students/[id]/[tab]", permission: "STUDENTS_VIEW", roles: STAFF_ROLES },
   ...crudRules("/classes", {
     list: "CLASSES_VIEW",
     view: "CLASSES_VIEW",

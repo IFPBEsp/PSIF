@@ -45,7 +45,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: "psif-perfil",
     roles: ["STUDENT"],
     permission: "STUDENTS_VIEW",
-    available: false,
+    available: true,
   },
   {
     id: "student-profile",
@@ -54,7 +54,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: "psif-perfil",
     roles: ["GUARDIAN"],
     permission: "STUDENTS_VIEW",
-    available: false,
+    available: true,
   },
   {
     id: "classes",
