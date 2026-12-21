@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 
 import {
   inactivateStaffMemberAction,
@@ -25,6 +24,7 @@ import {
 } from "@/features/staff/constants/staff-messages";
 import type { StaffMember } from "@/features/staff/types/staff.types";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
+import { notify } from "@/shared/lib/notify";
 
 export type StaffActionTarget = Readonly<{
   member: StaffMember;
@@ -83,7 +83,7 @@ export function StaffActionConfirm({
       const result = await resetStaffPasswordAction(member.id);
 
       if (result.ok) {
-        toast.success(PASSWORD_RESET_MESSAGE);
+        notify.success(PASSWORD_RESET_MESSAGE);
         onPasswordReset(member, result.data.provisionalPassword);
         router.refresh();
       }
@@ -97,7 +97,7 @@ export function StaffActionConfirm({
         : await reactivateStaffMemberAction(member.id);
 
     if (result.ok) {
-      toast.success(
+      notify.success(
         action === "inactivate"
           ? STAFF_MEMBER_INACTIVATED_MESSAGE
           : STAFF_MEMBER_REACTIVATED_MESSAGE,

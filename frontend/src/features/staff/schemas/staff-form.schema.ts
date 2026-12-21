@@ -10,9 +10,9 @@ import {
 } from "@/features/staff/constants/staff-messages";
 import { temporaryPasswordSchema } from "@/shared/schemas/field-schemas";
 
-export const NAME_MAX_LENGTH = 150;
+const NAME_MAX_LENGTH = 150;
 const JOB_TITLE_MAX_LENGTH = 100;
-export const EMAIL_MAX_LENGTH = 254;
+const EMAIL_MAX_LENGTH = 254;
 
 const INSTITUTIONAL_DOMAIN = "@ifpb.edu.br";
 

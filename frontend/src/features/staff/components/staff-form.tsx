@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMemo, useState } from "react";
 import { useForm, type Control, type FieldPath } from "react-hook-form";
-import { toast } from "sonner";
 
 import {
   createStaffMemberAction,
@@ -20,8 +19,6 @@ import {
   STAFF_MEMBER_UPDATED_MESSAGE,
 } from "@/features/staff/constants/staff-messages";
 import {
-  EMAIL_MAX_LENGTH,
-  NAME_MAX_LENGTH,
   createStaffMemberSchema,
   editStaffMemberFormSchema,
   emptyStaffMemberValues,
@@ -29,6 +26,7 @@ import {
   type CreateStaffMemberValues,
 } from "@/features/staff/schemas/staff-form.schema";
 import { describeStaffMemberAudit } from "@/features/staff/lib/staff-audit";
+import { STAFF_PATH } from "@/features/staff/lib/staff-routes";
 import type { CreatedStaffMember, StaffMember } from "@/features/staff/types/staff.types";
 import { ActionErrorAlert } from "@/shared/components/form/action-error-alert";
 import { Combobox } from "@/shared/components/form/combobox";
@@ -49,6 +47,7 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { useApiFormSubmit } from "@/shared/hooks/use-api-form-submit";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
+import { notify } from "@/shared/lib/notify";
 import type { ActionResult } from "@/shared/lib/api/action-result";
 
 type StaffFormProps = Readonly<{
@@ -70,12 +69,11 @@ type TextFieldProps = Readonly<{
   control: Control<CreateStaffMemberValues, unknown, CreateStaffMemberOutput>;
   name: FieldPath<CreateStaffMemberValues>;
   label: string;
-  maxLength?: number;
   type?: "text" | "email";
   className?: string;
 }>;
 
-function TextField({ control, name, label, maxLength, type = "text", className }: TextFieldProps) {
+function TextField({ control, name, label, type = "text", className }: TextFieldProps) {
   return (
     <FormField
       control={control}
@@ -90,7 +88,6 @@ function TextField({ control, name, label, maxLength, type = "text", className }
               aria-required="true"
               autoComplete="off"
               spellCheck={false}
-              maxLength={maxLength}
               className={className}
             />
           </FormControl>
@@ -127,12 +124,12 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
     },
     onSuccess: (data) => {
       if (isCreate && "provisionalPassword" in data) {
-        toast.success(STAFF_MEMBER_CREATED_MESSAGE);
+        notify.success(STAFF_MEMBER_CREATED_MESSAGE);
         setCreated(data);
         return;
       }
 
-      toast.success(STAFF_MEMBER_UPDATED_MESSAGE);
+      notify.success(STAFF_MEMBER_UPDATED_MESSAGE);
       allowNavigation(returnHref);
     },
   });
@@ -166,12 +163,7 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
           className="bg-card flex flex-col gap-6 rounded-xl p-4 md:rounded-2xl md:p-6"
         >
           <ActionErrorAlert message={formError} onRetry={retry} />
-          <TextField
-            control={form.control}
-            name="name"
-            label={STAFF_FIELD_LABELS.name}
-            maxLength={NAME_MAX_LENGTH}
-          />
+          <TextField control={form.control} name="name" label={STAFF_FIELD_LABELS.name} />
           <FormField
             control={form.control}
             name="jobTitle"
@@ -209,7 +201,6 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
             name="email"
             label={STAFF_FIELD_LABELS.email}
             type="email"
-            maxLength={EMAIL_MAX_LENGTH}
           />
           {isCreate ? (
             <FormField
@@ -260,7 +251,9 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
         recipientName={created?.member.name ?? ""}
         onClose={() => {
           setCreated(null);
-          allowNavigation(returnHref);
+          // O cadastro volta para a lista padrão, onde a pessoa nova aparece, mesmo que os filtros de
+          // antes a escondessem; a edição volta com os filtros.
+          allowNavigation(STAFF_PATH);
         }}
       />
     </div>
