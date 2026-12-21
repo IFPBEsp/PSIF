@@ -80,7 +80,7 @@ A edição SHALL permitir mudar nome, cargo e e-mail, sem o campo de senha, e mo
 
 #### Scenario: Pessoa inexistente
 - **WHEN** o endereço de edição tem um id que não existe
-- **THEN** a tela mostra "Página não encontrada"
+- **THEN** a tela mostra o estado "Não encontrado" da T26, também para id inválido ou de outro perfil
 
 ### Requirement: Formulário seguro contra perda de dados
 O formulário SHALL pedir confirmação antes de sair com alterações não salvas e SHALL manter o que foi digitado quando o salvamento falha (RG-29). Falha de conexão ou erro inesperado aparece na própria tela, com o aviso da T26.

@@ -74,7 +74,7 @@ No cadastro, a senha provisória é obrigatória e digitada (5.1 do PRD). A resp
 - Alternativa rejeitada: campo de senha também na redefinição. Não está no PRD e acrescenta um formulário a uma confirmação.
 
 ### Textos da seção 9 no módulo `staff`
-O `StaffRequest` valida com as mensagens da T23 ("Preencha o campo {campo} para salvar a pessoa.", e-mail fora do domínio, senha fora da regra). Para isso, chama `EmailDomainPolicy` e `PasswordPolicy` só como regra e troca a mensagem pelo texto da T23 no campo. O 409 de e-mail usa `UniqueViolationTranslator` com `uk_users_email`, depois de uma checagem prévia sem caixa.
+O `CreateStaffMemberRequest` e o `UpdateStaffMemberRequest` validam os campos obrigatórios e os tamanhos com as mensagens da T23 ("Preencha o campo {campo} para salvar a pessoa."). O `StaffCommandService` confere o e-mail e a senha chamando `EmailDomainPolicy` e `PasswordPolicy` só como regra, e troca a mensagem pelo texto da T23 no campo. O 409 de e-mail usa `UniqueViolationTranslator` com `uk_users_email`, depois de uma checagem prévia sem caixa.
 - Racional: a seção 9 está aprovada, e os textos das políticas da #44 são de outras telas.
 - Alternativa rejeitada: mudar os textos das políticas compartilhadas. Mudaria a T01 e a redefinição da #44.
 
