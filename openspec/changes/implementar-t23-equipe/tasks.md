@@ -41,7 +41,7 @@
 
 ## 8. Tela
 
-- [x] 8.1 Criar colunas, cartão, selo de situação com os três estados, ações da linha (sem "Redefinir senha" e "Inativar" na própria linha e sem "Redefinir senha" em Inativo) e a lista com busca, filtro, filtros ativos e estados vazios; verificar no navegador (evidência: roteiro no navegador, 36/36)
+- [x] 8.1 Criar colunas, cartão (com o nome como link para a edição, célula-chave do §11.8), selo de situação com os três estados, ações da linha (sem "Redefinir senha" e "Inativar" na própria linha e sem "Redefinir senha" em Inativo) e a lista com busca, filtro, filtros ativos e estados vazios; verificar no navegador (evidência: roteiro no navegador, 36/36; link do nome conferido no computador, no celular e com foco por teclado, 6/6)
 - [x] 8.2 Criar a confirmação de inativar, reativar e redefinir senha (`ConfirmDialog`, motivo do backend na recusa, `TemporaryPasswordReveal` depois de redefinir); verificar no navegador (evidência: roteiro no navegador, 36/36)
 - [x] 8.3 Criar o formulário (nome, cargo com o `Combobox` do kit e texto livre, e-mail, senha só no cadastro com o `TemporaryPasswordField`, auditoria, guarda de alterações, `returnTo`, senha exibida uma vez depois de cadastrar e volta para a lista ao fechar); verificar no navegador (evidência: roteiro no navegador, 36/36)
 - [x] 8.4 Criar as rotas `/staff`, `/staff/new` e `/staff/[id]/edit` com `loading.tsx`, `requireRouteAccess` antes dos dados e `notFound`; ligar "Equipe" no menu com `hasDetailPage: false` e atualizar o teste do menu; verificar no navegador (evidência: `navigation.config.test.ts` e roteiro no navegador, com trilha "Equipe › Editar" e "Acesso negado" para professor)

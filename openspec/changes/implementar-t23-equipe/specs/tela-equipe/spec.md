@@ -17,6 +17,10 @@ A tela SHALL mostrar nome, cargo, e-mail e situação de cada pessoa da equipe, 
 - **WHEN** a equipe tem 25 pessoas Ativas
 - **THEN** a primeira página mostra 20, a segunda mostra 5, e o total é 25
 
+#### Scenario: Abrir a edição pelo nome
+- **WHEN** a psicopedagoga clica ou toca no nome de uma pessoa na tabela ou no cartão
+- **THEN** a edição dessa pessoa abre, e voltar retorna à lista com os mesmos filtros
+
 #### Scenario: Pessoa inativa na lista
 - **WHEN** o filtro é Todos e há uma pessoa Inativa
 - **THEN** a linha dela aparece atenuada, com a situação Inativo

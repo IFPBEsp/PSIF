@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
@@ -32,14 +33,36 @@ export function StaffStatusBadge({ member }: Readonly<{ member: StaffMember }>) 
   );
 }
 
+export type StaffEditHref = ((member: StaffMember) => string) | null;
+
+/** Nome como link para a edição (célula-chave do §11.8); sem permissão de editar, só o texto. */
+function StaffName({
+  member,
+  editHref,
+}: Readonly<{ member: StaffMember; editHref: StaffEditHref }>) {
+  if (!editHref) {
+    return <span className="text-primary font-semibold">{member.name}</span>;
+  }
+
+  return (
+    <Link
+      href={editHref(member)}
+      className="text-primary focus-visible:ring-ring rounded-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+    >
+      {member.name}
+    </Link>
+  );
+}
+
 export function buildStaffColumns(
   renderActions: ((member: StaffMember) => ReactNode) | null,
+  editHref: StaffEditHref,
 ): DataTableColumn<StaffMember>[] {
   const columns: DataTableColumn<StaffMember>[] = [
     {
       id: "name",
       header: STAFF_FIELD_LABELS.name,
-      cell: (member) => <span className="font-semibold">{member.name}</span>,
+      cell: (member) => <StaffName member={member} editHref={editHref} />,
     },
     { id: "jobTitle", header: STAFF_FIELD_LABELS.jobTitle, cell: (member) => member.jobTitle },
     {
@@ -69,15 +92,18 @@ export function buildStaffColumns(
 
 type StaffCardProps = Readonly<{
   member: StaffMember;
+  editHref: StaffEditHref;
   actions: ReactNode;
 }>;
 
-export function StaffCard({ member, actions }: StaffCardProps) {
+export function StaffCard({ member, editHref, actions }: StaffCardProps) {
   return (
     <article className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-body text-primary font-semibold">{member.name}</h3>
+          <h3 className="text-body">
+            <StaffName member={member} editHref={editHref} />
+          </h3>
           <p className="text-body">{member.jobTitle}</p>
           <p className="text-small text-ink-700 break-all">{member.email}</p>
         </div>

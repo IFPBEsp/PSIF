@@ -66,31 +66,31 @@ export function StaffList({ page, permissions, currentUserId }: StaffListProps) 
     [openAction],
   );
 
+  const editHref = useMemo(
+    () =>
+      canUpdate
+        ? (member: StaffMember) => withListReturn(editStaffMemberPath(member.id), listHref)
+        : null,
+    [canUpdate, listHref],
+  );
+
   const renderActions = useCallback(
     (member: StaffMember) => (
       <StaffRowActions
         member={member}
         isSelf={member.id === currentUserId}
-        editHref={canUpdate ? withListReturn(editStaffMemberPath(member.id), listHref) : null}
+        editHref={editHref ? editHref(member) : null}
         onResetPassword={canResetPassword ? openResetPassword : null}
         onChangeStatus={canChangeStatus ? openAction : null}
       />
     ),
-    [
-      canUpdate,
-      canChangeStatus,
-      canResetPassword,
-      currentUserId,
-      listHref,
-      openAction,
-      openResetPassword,
-    ],
+    [editHref, canChangeStatus, canResetPassword, currentUserId, openAction, openResetPassword],
   );
 
   const hasActions = canUpdate || canChangeStatus || canResetPassword;
   const columns = useMemo(
-    () => buildStaffColumns(hasActions ? renderActions : null),
-    [hasActions, renderActions],
+    () => buildStaffColumns(hasActions ? renderActions : null, editHref),
+    [hasActions, renderActions, editHref],
   );
 
   const activeFilters: ActiveFilter[] = [];
@@ -136,7 +136,11 @@ export function StaffList({ page, permissions, currentUserId }: StaffListProps) 
         onPageChange={list.setPage}
         isRowMuted={isStaffMemberInactive}
         renderCard={(member) => (
-          <StaffCard member={member} actions={hasActions ? renderActions(member) : null} />
+          <StaffCard
+            member={member}
+            editHref={editHref}
+            actions={hasActions ? renderActions(member) : null}
+          />
         )}
         isPending={list.isPending}
         empty={
