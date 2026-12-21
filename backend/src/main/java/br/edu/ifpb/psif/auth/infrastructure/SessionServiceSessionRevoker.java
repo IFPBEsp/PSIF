@@ -35,4 +35,14 @@ public class SessionServiceSessionRevoker implements SessionRevoker {
     public void revokeAll(UUID userId) {
         sessions.revokeAllSessions(userId, RevocationReason.PASSWORD_CHANGED);
     }
+
+    /**
+     * Encerra todas as sessões ativas da conta com o motivo de acesso desativado.
+     *
+     * @param userId conta inativada
+     */
+    @Override
+    public void revokeAllForDisabledAccount(UUID userId) {
+        sessions.revokeAllSessions(userId, RevocationReason.ACCOUNT_DISABLED);
+    }
 }

@@ -1,6 +1,7 @@
 package br.edu.ifpb.psif.users.domain;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -8,13 +9,21 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
+import br.edu.ifpb.psif.shared.audit.ActorReference;
 
 /**
  * Conta de usuário do sistema, com perfil, situação e credencial.
+ * <p>
+ * A auditoria é mapeada aqui, e não por {@code AuditedEntity}, porque a primeira conta (RG-27) nasce
+ * sem autor. O instante de criação vem do padrão {@code now()} do banco.
  */
 @Entity
 @Table(name = "users")
@@ -47,6 +56,26 @@ public class User {
     @Column(name = "first_access_completed_at")
     private Instant firstAccessCompletedAt;
 
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "created_by", updatable = false)
+    private UUID createdById;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by", insertable = false, updatable = false)
+    private ActorReference createdBy;
+
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
+    @Column(name = "updated_by")
+    private UUID updatedById;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "updated_by", insertable = false, updatable = false)
+    private ActorReference updatedBy;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -73,6 +102,83 @@ public class User {
         user.jobTitle = jobTitle;
         user.status = UserStatus.AWAITING_FIRST_ACCESS;
         return user;
+    }
+
+    /**
+     * Cria uma conta de pessoa da equipe (perfil Psicopedagoga) aguardando o primeiro acesso, com o autor
+     * do cadastro.
+     *
+     * @param name nome da pessoa
+     * @param email e-mail institucional já normalizado
+     * @param passwordHash hash da senha provisória
+     * @param jobTitle cargo, que não muda as permissões
+     * @param actorId quem cadastra
+     * @return a conta criada
+     */
+    public static User createStaffMember(
+            String name, String email, String passwordHash, String jobTitle, UUID actorId) {
+        User user = createAwaitingFirstAccess(
+                name, email, passwordHash, UserRole.PSYCHOPEDAGOGUE,
+                Objects.requireNonNull(jobTitle, "O cargo é obrigatório."));
+        user.createdById = Objects.requireNonNull(actorId, "O autor do cadastro é obrigatório.");
+        return user;
+    }
+
+    /**
+     * Atualiza nome, e-mail e cargo de uma pessoa da equipe, sem mudar situação, senha nem perfil.
+     *
+     * @param name novo nome
+     * @param email novo e-mail já normalizado
+     * @param jobTitle novo cargo
+     * @param actorId quem edita
+     * @param at instante da edição
+     */
+    public void updateStaffProfile(String name, String email, String jobTitle, UUID actorId, Instant at) {
+        this.name = Objects.requireNonNull(name, "O nome é obrigatório.");
+        this.email = Objects.requireNonNull(email, "O e-mail é obrigatório.");
+        this.jobTitle = Objects.requireNonNull(jobTitle, "O cargo é obrigatório.");
+        recordUpdate(actorId, at);
+    }
+
+    /**
+     * Inativa a conta, mantendo a data de conclusão do primeiro acesso para uma reativação futura.
+     *
+     * @param actorId quem inativa
+     * @param at instante da inativação
+     * @return verdadeiro quando a situação mudou; falso quando já estava Inativa
+     */
+    public boolean inactivate(UUID actorId, Instant at) {
+        if (status == UserStatus.INACTIVE) {
+            return false;
+        }
+
+        status = UserStatus.INACTIVE;
+        recordUpdate(actorId, at);
+        return true;
+    }
+
+    /**
+     * Reativa a conta: volta para Ativo se o primeiro acesso já foi concluído, senão para Aguardando
+     * primeiro acesso.
+     *
+     * @param actorId quem reativa
+     * @param at instante da reativação
+     * @return verdadeiro quando a situação mudou; falso quando a conta não estava Inativa
+     */
+    public boolean reactivate(UUID actorId, Instant at) {
+        if (status != UserStatus.INACTIVE) {
+            return false;
+        }
+
+        status = firstAccessCompletedAt == null ? UserStatus.AWAITING_FIRST_ACCESS : UserStatus.ACTIVE;
+        recordUpdate(actorId, at);
+        return true;
+    }
+
+    private void recordUpdate(UUID actorId, Instant at) {
+        this.updatedById = Objects.requireNonNull(actorId, "O autor da alteração é obrigatório.");
+        this.updatedAt = Objects.requireNonNull(at, "O instante da alteração é obrigatório.")
+                .truncatedTo(ChronoUnit.MICROS);
     }
 
     /**
@@ -137,5 +243,29 @@ public class User {
 
     public Instant getFirstAccessCompletedAt() {
         return firstAccessCompletedAt;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public UUID getCreatedById() {
+        return createdById;
+    }
+
+    public ActorReference getCreatedBy() {
+        return createdBy;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public UUID getUpdatedById() {
+        return updatedById;
+    }
+
+    public ActorReference getUpdatedBy() {
+        return updatedBy;
     }
 }
