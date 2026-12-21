@@ -102,7 +102,8 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: UsersRound,
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "STAFF_VIEW",
-    available: false,
+    available: true,
+    hasDetailPage: false,
   },
 ];
 
