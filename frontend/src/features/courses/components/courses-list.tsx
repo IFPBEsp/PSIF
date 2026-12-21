@@ -60,21 +60,27 @@ export function CoursesList({ page, permissions }: CoursesListProps) {
     setConfirmOpen(true);
   }, []);
 
+  const editHref = useMemo(
+    () =>
+      canUpdate ? (course: Course) => withListReturn(editCoursePath(course.id), listHref) : null,
+    [canUpdate, listHref],
+  );
+
   const renderActions = useCallback(
     (course: Course) => (
       <CourseRowActions
         course={course}
-        editHref={canUpdate ? withListReturn(editCoursePath(course.id), listHref) : null}
+        editHref={editHref ? editHref(course) : null}
         onChangeStatus={canChangeStatus ? openStatusChange : null}
       />
     ),
-    [canUpdate, canChangeStatus, listHref, openStatusChange],
+    [editHref, canChangeStatus, openStatusChange],
   );
 
   const hasActions = canUpdate || canChangeStatus;
   const columns = useMemo(
-    () => buildCourseColumns(hasActions ? renderActions : null),
-    [hasActions, renderActions],
+    () => buildCourseColumns(hasActions ? renderActions : null, editHref),
+    [hasActions, renderActions, editHref],
   );
 
   const activeFilters: ActiveFilter[] = [];
@@ -120,7 +126,11 @@ export function CoursesList({ page, permissions }: CoursesListProps) {
         onPageChange={list.setPage}
         isRowMuted={(course) => !isCourseActive(course)}
         renderCard={(course) => (
-          <CourseCard course={course} actions={hasActions ? renderActions(course) : null} />
+          <CourseCard
+            course={course}
+            editHref={editHref}
+            actions={hasActions ? renderActions(course) : null}
+          />
         )}
         isPending={list.isPending}
         empty={
