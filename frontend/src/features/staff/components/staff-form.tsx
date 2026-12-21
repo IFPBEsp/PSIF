@@ -184,7 +184,15 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
                     label={STAFF_FIELD_LABELS.jobTitle}
                     options={jobTitleOptions}
                     value={field.value || null}
-                    onChange={(value) => field.onChange(value ?? "")}
+                    onChange={(value) =>
+                      // Escolher na lista é uma ação completa: valida na hora, sem esperar o campo
+                      // perder o foco, para o erro de campo vazio sumir.
+                      form.setValue("jobTitle", value ?? "", {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                        shouldTouch: true,
+                      })
+                    }
                     onBlur={field.onBlur}
                     allowCustomValue
                     placeholder="Escolha ou digite o cargo"
@@ -215,7 +223,15 @@ export function StaffForm({ member, jobTitleSuggestions, returnHref }: StaffForm
                       ref={field.ref}
                       name={field.name}
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={(value) =>
+                        // "Gerar senha" e a digitação passam por aqui. Só revalida quando o campo já
+                        // mostra erro, para o erro sumir assim que a senha fica válida, sem acusar
+                        // erro enquanto a pessoa ainda digita.
+                        form.setValue("password", value, {
+                          shouldValidate: form.getFieldState("password").invalid,
+                          shouldDirty: true,
+                        })
+                      }
                       onBlur={field.onBlur}
                       aria-required="true"
                     />
