@@ -1,0 +1,29 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { sendDifficultyCommand } from "@/features/difficulties/api/difficulty-command";
+import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes";
+import { invalidInputError } from "@/shared/lib/forms/invalid-input-error";
+import { difficultyRequestSchema } from "@/features/difficulties/schemas/difficulty-form.schema";
+import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
+import { getCreateDifficultyUrl } from "@/generated/api/dificuldades/dificuldades";
+import { runAction, type ActionResult } from "@/shared/lib/api/action-result";
+
+export async function createDifficultyAction(input: unknown): Promise<ActionResult<Difficulty>> {
+  return runAction(async () => {
+    const parsed = difficultyRequestSchema.safeParse(input);
+
+    if (!parsed.success) {
+      throw invalidInputError(parsed.error);
+    }
+
+    const created = await sendDifficultyCommand<Difficulty>(getCreateDifficultyUrl(), {
+      method: "POST",
+      body: JSON.stringify(parsed.data),
+    });
+
+    revalidatePath(DIFFICULTIES_PATH);
+    return created;
+  });
+}
