@@ -19,10 +19,15 @@ function labels(items: readonly { label: string }[]) {
 
 describe("menuFor", () => {
   it("lists the delivered phase 1 items for each profile", () => {
-    expect(labels(menuFor(seedUsers.PSYCHOPEDAGOGUE))).toEqual(["Início", "Dificuldades"]);
+    expect(labels(menuFor(seedUsers.PSYCHOPEDAGOGUE))).toEqual([
+      "Início",
+      "Dificuldades",
+      "Cursos",
+      "Equipe",
+    ]);
     expect(labels(menuFor(seedUsers.TEACHER))).toEqual(["Início"]);
-    expect(labels(menuFor(seedUsers.STUDENT))).toEqual(["Início"]);
-    expect(labels(menuFor(seedUsers.GUARDIAN))).toEqual(["Início"]);
+    expect(labels(menuFor(seedUsers.STUDENT))).toEqual(["Início", "Meu perfil"]);
+    expect(labels(menuFor(seedUsers.GUARDIAN))).toEqual(["Início", "Perfil do aluno"]);
   });
 
   it("follows the phase 1 navigation of each profile when every screen is delivered", () => {

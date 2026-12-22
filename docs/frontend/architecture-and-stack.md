@@ -355,7 +355,7 @@ Business Error    → toast ou mensagem contextual
 Unexpected Error  → error boundary + log
 ```
 
-O feedback pontual usa Sonner, para sucesso, erro de negócio, erro de integração e avisos. Evite toast para informação permanente.
+O feedback pontual usa Sonner, para sucesso, erro de negócio, erro de integração e avisos. Evite toast para informação permanente. As telas chamam o `notify` de `shared/lib/notify.ts`, e não o `toast` do Sonner direto: o sucesso some sozinho, e o erro fica até ser fechado (design system §10.2).
 
 Os error boundaries usam os arquivos do App Router (`error.tsx`, `not-found.tsx`, `loading.tsx`, e `unauthorized.tsx` quando necessário), com estados consistentes em toda a aplicação.
 
@@ -424,6 +424,8 @@ A URL carrega paginação (`?page=0&size=20`) e ordenação (`?sort=name,asc` ou
 
 Filtros têm valor inicial vindo da URL, estado visual, serialização previsível e botão de limpar onde couber. Mesmo os complexos continuam compartilháveis por link sempre que possível.
 
+O link da lista para o formulário leva o endereço atual da lista no parâmetro `returnTo` (`withListReturn` com `useListHref`). O formulário só aceita esse retorno por `resolveListReturn`, que recusa endereço de fora da lista daquela feature, e o usa em Voltar, Cancelar e na saída depois de salvar. Assim, voltar do formulário mantém busca, filtros e página. A exceção é depois de um cadastro: a tela volta para a lista padrão, para o registro novo aparecer mesmo que os filtros de antes o escondessem. Os campos do formulário não usam `maxLength`: o limite de tamanho vem do schema e aparece como erro no campo, em vez de o navegador cortar o texto colado.
+
 Evite a tabela universal extremamente abstrata. Prefira um `DataTable` genérico em `shared` com columns e toolbar específicas de cada feature.
 
 ## 14. Navegação e rotas
@@ -452,6 +454,24 @@ type NavigationItem = {
   permission?: string;
 };
 ```
+
+### Abas do perfil do aluno
+
+O perfil do aluno abre em `/students/[id]` para a equipe e em `/profile` para o aluno e o responsável. O cabeçalho e as abas ficam no layout das duas rotas, então continuam na tela quando a aba muda. Para acrescentar uma aba:
+
+1. Inclua o item em `profileTabs`, em `features/student-profile/lib/profile-tabs.ts`, com o rótulo, o segmento da URL, os perfis que veem a aba e os endereços em que ela existe. Sem o item, a aba não aparece.
+2. Crie a página em `students/[id]/(profile)/<segmento>/page.tsx` e, se o aluno ou o responsável também veem a aba, em `profile/<segmento>/page.tsx`.
+3. Inclua o endereço em `route-access.config.ts`. Uma aba de `/students/[id]` sem regra própria só abre para a equipe. A página chama `requireRouteAccess`, porque o layout não roda de novo na troca de aba.
+
+O conteúdo da aba fica na feature do assunto dela, não em `student-profile`.
+
+### Impressão de documentos
+
+A versão impressa usa a impressão do navegador. Para imprimir um documento novo:
+
+1. Monte o conteúdo em um componente da feature e coloque dentro de `PrintDocument`, de `shared/components/print`. Ele põe o cabeçalho padrão, a data e a marcação "Documento confidencial", espera as imagens e abre a impressão. As regras `@media print` de `globals.css` escondem o resto da página e usam as cores do tema claro.
+2. Registre a impressão no backend antes de montar o `PrintDocument`. Se o registro falhar, nada é impresso.
+3. Libere o botão em `onOpened`, mostre a falha em `onError` e desmonte o documento em `onDismiss`, que é chamado na próxima interação do usuário. O evento `afterprint` não é usado, porque alguns navegadores não o disparam ou o disparam com a prévia ainda aberta.
 
 ## 15. Layout e design system
 

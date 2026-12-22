@@ -16,6 +16,8 @@ export type NavigationItem = {
   roles: readonly UserRole[];
   permission?: string;
   available: boolean;
+  /** Falso quando a seção não tem página de detalhe em `/<seção>/[id]`; o breadcrumb pula o id. */
+  hasDetailPage?: boolean;
 };
 
 export const navigationItems: readonly NavigationItem[] = [
@@ -45,7 +47,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: "psif-perfil",
     roles: ["STUDENT"],
     permission: "STUDENTS_VIEW",
-    available: false,
+    available: true,
   },
   {
     id: "student-profile",
@@ -54,7 +56,7 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: "psif-perfil",
     roles: ["GUARDIAN"],
     permission: "STUDENTS_VIEW",
-    available: false,
+    available: true,
   },
   {
     id: "classes",
@@ -90,7 +92,8 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: BookOpen,
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "COURSES_VIEW",
-    available: false,
+    available: true,
+    hasDetailPage: false,
   },
   {
     id: "staff",
@@ -99,7 +102,8 @@ export const navigationItems: readonly NavigationItem[] = [
     icon: UsersRound,
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "STAFF_VIEW",
-    available: false,
+    available: true,
+    hasDetailPage: false,
   },
 ];
 
