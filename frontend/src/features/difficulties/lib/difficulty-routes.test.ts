@@ -1,32 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DIFFICULTIES_PATH,
-  editDifficultyPath,
-  safeDifficultyListHref,
-  withDifficultyNotice,
-  withDifficultyReturn,
-} from "./difficulty-routes";
+import { DIFFICULTIES_PATH, NEW_DIFFICULTY_PATH, editDifficultyPath } from "./difficulty-routes";
 
 describe("difficulty routes", () => {
-  it("preserves safe list return params and rejects external URLs", () => {
-    const filteredList = "/difficulties?type=DISORDER&status=TODOS";
-    expect(safeDifficultyListHref(filteredList)).toBe(filteredList);
-    expect(safeDifficultyListHref("https://evil.example")).toBe(DIFFICULTIES_PATH);
-    expect(safeDifficultyListHref("/students")).toBe(DIFFICULTIES_PATH);
-
-    expect(withDifficultyReturn(editDifficultyPath("1"), filteredList)).toBe(
-      "/difficulties/1/edit?returnTo=%2Fdifficulties%3Ftype%3DDISORDER%26status%3DTODOS",
+  it("builds the list, new and edit routes", () => {
+    expect(DIFFICULTIES_PATH).toBe("/difficulties");
+    expect(NEW_DIFFICULTY_PATH).toBe("/difficulties/new");
+    expect(editDifficultyPath("10000000-0000-0000-0000-000000000001")).toBe(
+      "/difficulties/10000000-0000-0000-0000-000000000001/edit",
     );
-    expect(withDifficultyReturn(editDifficultyPath("1"), DIFFICULTIES_PATH)).toBe(
-      "/difficulties/1/edit",
-    );
-  });
-
-  it("appends notice query parameter preserving existing filters", () => {
-    expect(withDifficultyNotice("/difficulties?status=INATIVOS", "updated")).toBe(
-      "/difficulties?status=INATIVOS&notice=updated",
-    );
-    expect(withDifficultyNotice("/difficulties", "created")).toBe("/difficulties?notice=created");
   });
 });

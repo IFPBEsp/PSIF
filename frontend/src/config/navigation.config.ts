@@ -84,6 +84,7 @@ export const navigationItems: readonly NavigationItem[] = [
     roles: ["PSYCHOPEDAGOGUE"],
     permission: "DIFFICULTIES_VIEW",
     available: true,
+    hasDetailPage: false,
   },
   {
     id: "courses",

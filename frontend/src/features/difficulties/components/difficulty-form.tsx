@@ -10,17 +10,16 @@ import { DifficultyAuditInfo } from "@/features/difficulties/components/difficul
 import {
   BACK_LABEL,
   CANCEL_LABEL,
+  DIFFICULTY_CREATED_MESSAGE,
   DIFFICULTY_FIELD_LABELS,
   DIFFICULTY_TYPE_LABELS,
   DIFFICULTY_UNSAVED_CHANGES_MESSAGE,
+  DIFFICULTY_UPDATED_MESSAGE,
   EDIT_DIFFICULTY_TITLE,
   NEW_DIFFICULTY_TITLE,
   SAVE_LABEL,
 } from "@/features/difficulties/constants/difficulty-messages";
-import {
-  DIFFICULTIES_PATH,
-  withDifficultyNotice,
-} from "@/features/difficulties/lib/difficulty-routes";
+import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes";
 import {
   DIFFICULTY_DESCRIPTION_MAX_LENGTH,
   difficultyFormSchema,
@@ -58,6 +57,7 @@ import {
 } from "@/shared/components/ui/select";
 import { useApiFormSubmit } from "@/shared/hooks/use-api-form-submit";
 import { useUnsavedChangesGuard } from "@/shared/hooks/use-unsaved-changes-guard";
+import { notify } from "@/shared/lib/notify";
 import { cn } from "@/shared/lib/cn";
 
 export type DifficultyFormProps = Readonly<{
@@ -120,12 +120,16 @@ export function DifficultyForm({
     onSuccess: (saved) => {
       onDirtyChange?.(false);
 
+      notify.success(difficulty ? DIFFICULTY_UPDATED_MESSAGE : DIFFICULTY_CREATED_MESSAGE);
+
       if (onSuccess) {
         onSuccess(saved);
         return;
       }
 
-      allowNavigation(withDifficultyNotice(returnHref, difficulty ? "updated" : "created"));
+      // O cadastro volta para a lista padrão, onde a dificuldade nova (Ativa) aparece; a edição
+      // volta com os filtros que estavam aplicados.
+      allowNavigation(difficulty ? returnHref : DIFFICULTIES_PATH);
     },
   });
 

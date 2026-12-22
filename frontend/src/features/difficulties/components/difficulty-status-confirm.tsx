@@ -19,6 +19,7 @@ import {
 } from "@/features/difficulties/constants/difficulty-messages";
 import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
+import { notify } from "@/shared/lib/notify";
 
 export type DifficultyStatusTarget = Readonly<{
   difficulty: Difficulty;
@@ -29,14 +30,12 @@ type DifficultyStatusConfirmProps = Readonly<{
   target: DifficultyStatusTarget | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: (message: string) => void;
 }>;
 
 export function DifficultyStatusConfirm({
   target,
   open,
   onOpenChange,
-  onSuccess,
 }: DifficultyStatusConfirmProps) {
   const router = useRouter();
 
@@ -56,7 +55,9 @@ export function DifficultyStatusConfirm({
       : await reactivateDifficultyAction(target.difficulty.id);
 
     if (result.ok) {
-      onSuccess?.(isInactivate ? DIFFICULTY_INACTIVATED_MESSAGE : DIFFICULTY_REACTIVATED_MESSAGE);
+      notify.success(
+        isInactivate ? DIFFICULTY_INACTIVATED_MESSAGE : DIFFICULTY_REACTIVATED_MESSAGE,
+      );
       router.refresh();
     }
 

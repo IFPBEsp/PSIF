@@ -8,7 +8,7 @@ import {
 } from "@/features/difficulties/api/difficulty-command";
 import { isDifficultyId } from "@/features/difficulties/lib/difficulty-id";
 import { DIFFICULTIES_PATH } from "@/features/difficulties/lib/difficulty-routes";
-import { invalidInputError } from "@/features/difficulties/lib/invalid-input-error";
+import { invalidInputError } from "@/shared/lib/forms/invalid-input-error";
 import { difficultyRequestSchema } from "@/features/difficulties/schemas/difficulty-form.schema";
 import type { Difficulty } from "@/features/difficulties/types/difficulty.types";
 import { getUpdateDifficultyUrl } from "@/generated/api/dificuldades/dificuldades";

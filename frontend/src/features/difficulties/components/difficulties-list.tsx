@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 
 import { CreateDifficultyButton } from "@/features/difficulties/components/create-difficulty-button";
@@ -8,7 +7,6 @@ import {
   DifficultyCard,
   buildDifficultyColumns,
 } from "@/features/difficulties/components/difficulties-columns";
-import { DifficultyNotice } from "@/features/difficulties/components/difficulty-notice";
 import {
   DifficultyRowActions,
   type DifficultyStatusChange,
@@ -34,11 +32,7 @@ import {
   difficultyTypeFilterLabel,
   difficultyTypeFilterOptions,
 } from "@/features/difficulties/lib/difficulty-filters";
-import {
-  DIFFICULTIES_PATH,
-  editDifficultyPath,
-  withDifficultyReturn,
-} from "@/features/difficulties/lib/difficulty-routes";
+import { editDifficultyPath } from "@/features/difficulties/lib/difficulty-routes";
 import {
   isDifficultyActive,
   type Difficulty,
@@ -56,7 +50,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { useListHref } from "@/shared/hooks/use-list-href";
 import { useListParams } from "@/shared/hooks/use-list-params";
+import { withListReturn } from "@/shared/lib/list/list-return";
 import type { PageResponse } from "@/shared/types/page-response";
 
 export type DifficultyPermissions = Readonly<{
@@ -68,38 +64,14 @@ export type DifficultyPermissions = Readonly<{
 type DifficultiesListProps = Readonly<{
   page: PageResponse<Difficulty>;
   permissions: DifficultyPermissions;
-  initialNotice?: string | null;
 }>;
 
-export function DifficultiesList({
-  page,
-  permissions,
-  initialNotice = null,
-}: DifficultiesListProps) {
-  const router = useRouter();
+export function DifficultiesList({ page, permissions }: DifficultiesListProps) {
   const list = useListParams(difficultyFilterParsers);
+  const listHref = useListHref();
   const [target, setTarget] = useState<DifficultyStatusTarget | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(initialNotice);
   const { canUpdate, canChangeStatus } = permissions;
-
-  const currentListHref = useMemo(() => {
-    const params = new URLSearchParams();
-    if (list.page > 0) {
-      params.set("page", String(list.page));
-    }
-    if (list.search !== null) {
-      params.set("search", list.search);
-    }
-    if (list.filters.type !== DEFAULT_DIFFICULTY_TYPE_FILTER) {
-      params.set("type", list.filters.type);
-    }
-    if (list.filters.status !== DEFAULT_DIFFICULTY_STATUS_FILTER) {
-      params.set("status", list.filters.status);
-    }
-    const query = params.toString();
-    return query.length > 0 ? `${DIFFICULTIES_PATH}?${query}` : DIFFICULTIES_PATH;
-  }, [list.page, list.search, list.filters.type, list.filters.status]);
 
   const openStatusChange = useCallback((difficulty: Difficulty, change: DifficultyStatusChange) => {
     setTarget({ difficulty, change });
@@ -110,15 +82,11 @@ export function DifficultiesList({
     (difficulty: Difficulty) => (
       <DifficultyRowActions
         difficulty={difficulty}
-        editHref={
-          canUpdate
-            ? withDifficultyReturn(editDifficultyPath(difficulty.id), currentListHref)
-            : null
-        }
+        editHref={canUpdate ? withListReturn(editDifficultyPath(difficulty.id), listHref) : null}
         onChangeStatus={canChangeStatus ? openStatusChange : null}
       />
     ),
-    [canUpdate, canChangeStatus, currentListHref, openStatusChange],
+    [canUpdate, canChangeStatus, listHref, openStatusChange],
   );
 
   const hasActions = canUpdate || canChangeStatus;
@@ -153,16 +121,8 @@ export function DifficultiesList({
     });
   }
 
-  function handleDismissNotice() {
-    setNotice(null);
-    if (initialNotice) {
-      router.replace(currentListHref, { scroll: false });
-    }
-  }
-
   return (
     <div className="flex flex-col gap-4">
-      <DifficultyNotice message={notice} onDismiss={handleDismissNotice} />
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <SearchInput
@@ -228,12 +188,7 @@ export function DifficultiesList({
           />
         }
       />
-      <DifficultyStatusConfirm
-        target={target}
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        onSuccess={setNotice}
-      />
+      <DifficultyStatusConfirm target={target} open={confirmOpen} onOpenChange={setConfirmOpen} />
     </div>
   );
 }

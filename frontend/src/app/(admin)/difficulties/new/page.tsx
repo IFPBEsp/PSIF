@@ -3,11 +3,11 @@ import type { SearchParams } from "nuqs/server";
 import { requireRouteAccess } from "@/features/auth/api/require-route-access";
 import { DifficultyForm } from "@/features/difficulties/components/difficulty-form";
 import {
-  DIFFICULTY_RETURN_PARAM,
+  DIFFICULTIES_PATH,
   NEW_DIFFICULTY_PATH,
-  safeDifficultyListHref,
 } from "@/features/difficulties/lib/difficulty-routes";
 import { PageContainer } from "@/shared/components/layout/page-container";
+import { RETURN_TO_PARAM, resolveListReturn } from "@/shared/lib/list/list-return";
 
 type NewDifficultyPageProps = Readonly<{
   searchParams: Promise<SearchParams>;
@@ -20,9 +20,7 @@ export default async function NewDifficultyPage({ searchParams }: NewDifficultyP
     return null;
   }
 
-  const resolvedSearchParams = await searchParams;
-  const rawReturn = resolvedSearchParams[DIFFICULTY_RETURN_PARAM];
-  const returnHref = safeDifficultyListHref(Array.isArray(rawReturn) ? rawReturn[0] : rawReturn);
+  const returnHref = resolveListReturn((await searchParams)[RETURN_TO_PARAM], DIFFICULTIES_PATH);
 
   return (
     <PageContainer>
