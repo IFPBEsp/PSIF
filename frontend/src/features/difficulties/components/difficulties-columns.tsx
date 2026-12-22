@@ -5,7 +5,10 @@ import {
   DIFFICULTY_STATUS_LABELS,
   difficultyTypeLabel,
 } from "@/features/difficulties/constants/difficulty-messages";
-import { isDifficultyActive, type Difficulty } from "@/features/difficulties/types/difficulty.types";
+import {
+  isDifficultyActive,
+  type Difficulty,
+} from "@/features/difficulties/types/difficulty.types";
 import type { DataTableColumn } from "@/shared/components/list/data-table";
 import { StatusBadge } from "@/shared/components/status-badge";
 

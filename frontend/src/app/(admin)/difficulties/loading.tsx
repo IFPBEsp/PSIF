@@ -21,11 +21,7 @@ export default function DifficultiesLoading() {
   return (
     <PageContainer>
       <PageHeader title={DIFFICULTIES_TITLE} />
-      <TableSkeleton
-        columns={skeletonColumns}
-        cards
-        label="Carregando dificuldades…"
-      />
+      <TableSkeleton columns={skeletonColumns} cards label="Carregando dificuldades…" />
     </PageContainer>
   );
 }

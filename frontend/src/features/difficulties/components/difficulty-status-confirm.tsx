@@ -56,9 +56,7 @@ export function DifficultyStatusConfirm({
       : await reactivateDifficultyAction(target.difficulty.id);
 
     if (result.ok) {
-      onSuccess?.(
-        isInactivate ? DIFFICULTY_INACTIVATED_MESSAGE : DIFFICULTY_REACTIVATED_MESSAGE,
-      );
+      onSuccess?.(isInactivate ? DIFFICULTY_INACTIVATED_MESSAGE : DIFFICULTY_REACTIVATED_MESSAGE);
       router.refresh();
     }
 

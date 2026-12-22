@@ -23,7 +23,6 @@ import {
 } from "@/features/difficulties/lib/difficulty-routes";
 import {
   DIFFICULTY_DESCRIPTION_MAX_LENGTH,
-  DIFFICULTY_NAME_MAX_LENGTH,
   difficultyFormSchema,
   toDifficultyRequestPayload,
   type DifficultyFormParsedValues,
@@ -157,12 +156,7 @@ export function DifficultyForm({
             <FormItem>
               <FormLabel>{DIFFICULTY_FIELD_LABELS.name}</FormLabel>
               <FormControl>
-                <Input
-                  {...field}
-                  aria-required="true"
-                  autoComplete="off"
-                  maxLength={DIFFICULTY_NAME_MAX_LENGTH}
-                />
+                <Input {...field} aria-required="true" autoComplete="off" />
               </FormControl>
               <FormMessage />
             </FormItem>

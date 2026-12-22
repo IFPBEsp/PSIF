@@ -111,7 +111,9 @@ export function DifficultiesList({
       <DifficultyRowActions
         difficulty={difficulty}
         editHref={
-          canUpdate ? withDifficultyReturn(editDifficultyPath(difficulty.id), currentListHref) : null
+          canUpdate
+            ? withDifficultyReturn(editDifficultyPath(difficulty.id), currentListHref)
+            : null
         }
         onChangeStatus={canChangeStatus ? openStatusChange : null}
       />

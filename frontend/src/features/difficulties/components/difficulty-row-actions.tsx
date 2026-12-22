@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 
-import { isDifficultyActive, type Difficulty } from "@/features/difficulties/types/difficulty.types";
+import {
+  isDifficultyActive,
+  type Difficulty,
+} from "@/features/difficulties/types/difficulty.types";
 import { Button } from "@/shared/components/ui/button";
 
 export type DifficultyStatusChange = "inactivate" | "reactivate";

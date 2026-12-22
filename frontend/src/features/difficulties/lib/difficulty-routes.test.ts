@@ -27,8 +27,6 @@ describe("difficulty routes", () => {
     expect(withDifficultyNotice("/difficulties?status=INATIVOS", "updated")).toBe(
       "/difficulties?status=INATIVOS&notice=updated",
     );
-    expect(withDifficultyNotice("/difficulties", "created")).toBe(
-      "/difficulties?notice=created",
-    );
+    expect(withDifficultyNotice("/difficulties", "created")).toBe("/difficulties?notice=created");
   });
 });

@@ -21,11 +21,7 @@ type DifficultyFormDialogProps = Readonly<{
  * Abre o cadastro de dificuldade dentro de outra tela (por exemplo, T07 Cadastro de aluno)
  * e devolve a dificuldade criada sem sair do formulário atual (RN-05).
  */
-export function DifficultyFormDialog({
-  open,
-  onOpenChange,
-  onCreated,
-}: DifficultyFormDialogProps) {
+export function DifficultyFormDialog({ open, onOpenChange, onCreated }: DifficultyFormDialogProps) {
   const [dirty, setDirty] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
