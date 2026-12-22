@@ -53,14 +53,14 @@ O nome é conferido antes de salvar e o índice único do banco cobre dois cadas
 - Alternativa rejeitada: confiar só no índice. Todo nome repetido dependeria de uma falha de gravação para ser percebido.
 
 ### Formulário em rota própria, com volta para os filtros
-Cadastro e edição têm rota própria. O link de edição leva o endereço da lista, e só são aceitos retornos para a própria lista.
-- Racional: mantém os filtros ao voltar (RG-21) e impede que o link leve a outro site.
+Cadastro e edição têm rota própria. Os links de cadastro e de edição levam o endereço da lista (`withListReturn` e `useListHref` de `shared`), e o formulário só aceita retorno para a própria lista (`resolveListReturn`). A edição volta com os filtros; o cadastro volta para a lista padrão, onde a dificuldade nova (Ativa) aparece, como em Cursos e Equipe. O item "Dificuldades" do menu tem `hasDetailPage: false`, então a trilha da edição é "Dificuldades › Editar".
+- Racional: mantém os filtros ao voltar (RG-21), impede que o link leve a outro site e segue o padrão das telas que já estão na `dev`.
 - Alternativa rejeitada: formulário em diálogo sobre a lista. Perde o link próprio.
 
-### Aviso de sucesso na própria lista
-Depois de salvar, a lista abre com o aviso, que pode ser fechado.
-- Racional: a base ainda não tem um componente de aviso temporário.
-- Alternativa rejeitada: adicionar a biblioteca de avisos aqui. A tela de Cursos (#71) já faz isso, e as duas entregas mexeriam no mesmo arquivo.
+### Aviso de sucesso pelo `notify`
+Cadastro, edição, inativação e reativação mostram o aviso temporário do `notify` de `shared` (§10.2). O cadastro em diálogo (RN-05) também mostra "Dificuldade cadastrada" antes de devolver a dificuldade para a tela que o abriu.
+- Racional: a #71 trouxe o aviso temporário para a `dev`. Usá-lo deixa a T22 igual às outras telas e tira o aviso pelo endereço (`?notice=`).
+- Alternativa rejeitada: manter o aviso próprio na lista. Seria uma segunda forma de aviso no sistema.
 
 ## Risks / Trade-offs
 
@@ -71,4 +71,3 @@ Depois de salvar, a lista abre com o aviso, que pode ser fechado.
 ## Open Questions
 
 - Limite dos textos opcionais: o PRD não define tamanho para "Características" e "Mais informações". Os 2000 caracteres e o texto das duas mensagens precisam entrar no PRD da T22.
-- Aviso de sucesso: trocar pelo aviso temporário da #71 quando ela for integrada.

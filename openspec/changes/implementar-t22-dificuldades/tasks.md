@@ -34,3 +34,12 @@
 - [ ] 4.5 Conferir o cadastro em diálogo dentro do formulário de aluno, quando a T07 for integrada
 - [ ] 4.6 Levar o limite de 2000 caracteres e as duas mensagens para o PRD da T22
 - [ ] 4.7 Se o CLI estiver disponível, rodar `openspec validate implementar-t22-dificuldades --strict`
+
+## 5. Alinhamento com as telas que já estão na `dev`
+
+- [x] 5.1 Trocar o aviso pela URL (`DifficultyNotice` e `?notice=`) pelo `notify` de `shared` no formulário, na confirmação de status e no cadastro em diálogo (evidência: navegador, avisos de cadastro, edição, inativação e reativação)
+- [x] 5.2 Trocar `withDifficultyReturn` e `safeDifficultyListHref` por `withListReturn`, `useListHref` e `resolveListReturn`, inclusive no botão "Cadastrar dificuldade" (evidência: navegador, o botão leva o `returnTo` e a edição volta com os filtros)
+- [x] 5.3 Voltar para a lista padrão depois do cadastro (evidência: navegador, cadastro a partir de Inativas com busca volta para `/difficulties` com a dificuldade nova)
+- [x] 5.4 Usar o `invalidInputError` de `shared` e remover a cópia da feature (evidência: `pnpm test`)
+- [x] 5.5 Marcar `hasDetailPage: false` no item "Dificuldades" do menu (evidência: navegador, trilha "Dificuldades › Editar")
+- [x] 5.6 Rodar de novo as verificações (evidência: lint, typecheck, 477 testes, build, Prettier e lint do design system passando; navegador 8/8)

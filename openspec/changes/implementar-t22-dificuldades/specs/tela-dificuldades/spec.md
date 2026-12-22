@@ -28,6 +28,14 @@ A busca, o tipo, a situação e a página SHALL ficar no endereço da tela. Os f
 - **WHEN** a psicopedagoga filtra a lista, abre uma dificuldade e volta
 - **THEN** os filtros continuam ativos
 
+#### Scenario: Cadastro a partir de uma lista filtrada
+- **WHEN** a lista está em Inativas ou com uma busca que não combina com a dificuldade nova, e a psicopedagoga cadastra uma dificuldade
+- **THEN** a tela volta para a lista padrão, sem filtros, e a dificuldade nova aparece
+
+#### Scenario: Trilha da edição
+- **WHEN** a psicopedagoga abre a edição de uma dificuldade
+- **THEN** a trilha é "Dificuldades › Editar", sem um passo de detalhe
+
 #### Scenario: Valor inválido no endereço
 - **WHEN** o endereço traz um tipo ou uma situação que não existe
 - **THEN** a tela usa o valor padrão
@@ -41,11 +49,11 @@ O formulário SHALL ter Nome, Tipo e "O que é" como obrigatórios e "Caracterí
 
 #### Scenario: Cadastro válido
 - **WHEN** a psicopedagoga preenche os campos obrigatórios e salva
-- **THEN** volta para a lista e vê "Dificuldade cadastrada"
+- **THEN** volta para a lista padrão e vê o aviso "Dificuldade cadastrada"
 
 #### Scenario: Edição válida
 - **WHEN** a psicopedagoga altera uma dificuldade e salva
-- **THEN** volta para a lista e vê "Dificuldade atualizada."
+- **THEN** volta para a lista com os mesmos filtros e vê o aviso "Dificuldade atualizada."
 
 #### Scenario: Nome repetido
 - **WHEN** o nome já é de outra dificuldade
